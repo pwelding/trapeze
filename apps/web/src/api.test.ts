@@ -39,3 +39,29 @@ describe("parseWarnings", async () => {
     expect(parseWarnings("not json")).toEqual([]);
   });
 });
+
+describe("waitForJob", async () => {
+  const { waitForJob } = await import("./api");
+  const job = { job_id: "j", status: "running" as const, status_url: "/api/v1/jobs/j" };
+
+  it("polls until done, then downloads the result", async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(json({ ...job, status: "done", result_url: "/api/v1/jobs/j/result" }))
+      .mockResolvedValueOnce(
+        new Response("%PDF", { status: 200, headers: { "X-Warnings": '["note"]', "Content-Disposition": 'attachment; filename="converted.pdf"' } }),
+      );
+    const res = await waitForJob(job, fetchImpl, 0);
+    expect(fetchImpl).toHaveBeenNthCalledWith(1, "/api/v1/jobs/j");
+    expect(fetchImpl).toHaveBeenNthCalledWith(2, "/api/v1/jobs/j/result");
+    expect(res.warnings).toEqual(["note"]);
+    expect(res.filename).toBe("converted.pdf");
+  });
+
+  it("surfaces a failed job's error", async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(json({ ...job, status: "failed", error: { code: "conversion_timeout", message: "too slow" } }));
+    await expect(waitForJob(job, fetchImpl, 0)).rejects.toMatchObject({ code: "conversion_timeout", message: "too slow" });
+  });
+});

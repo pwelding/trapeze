@@ -3,8 +3,8 @@
 A web app for creating, converting and editing PDFs, built only on open standards and permissively licensed components.
 `spec.yaml` is the source of truth; `CLAUDE.md` holds the working rules; `DECISIONS.md` records open questions.
 
-**Status:** M1 done: creating PDFs from blank pages, text/Markdown/HTML and images. Conversion (M2) and editing
-(M3, M4) are not built yet.
+**Status:** M1 and M2 done: creating PDFs (blank, text/Markdown/HTML, images) and converting office documents.
+Editing (M3, M4) is not built yet.
 
 ## Layout
 
@@ -53,6 +53,8 @@ Base path `/api/v1`. Errors are JSON `{"error": {"code", "message", "details?"}}
 | `GET /health` | |
 | `POST /pdf/create/blank` | JSON `{page_size: A4\|Letter\|Legal\|custom, width_mm?, height_mm?, orientation, pages: 1-500}` |
 | `POST /pdf/create/from-text` | JSON `{format: plain\|markdown\|html, content, font?, font_size?, margins_mm?, title?, page_size, ...}` |
+| `POST /pdf/convert/office` | multipart `file`: .docx .doc .odt .rtf .txt .xlsx .ods .pptx .odp. 200 with the PDF, or 202 with a job to poll |
+| `GET /jobs/{id}` / `GET /jobs/{id}/result` | Job status, then the PDF (handed out once) |
 | `POST /pdf/create/from-images` | multipart `files` (JPEG/PNG/TIFF, repeatable), `fit`, `page_size` (`image` or a named size), `orientation` |
 
 Interactive docs: `/api/v1/docs`.
@@ -61,14 +63,19 @@ Interactive docs: `/api/v1/docs`.
 - Text layout is left-to-right only; complex scripts (Arabic, Indic shaping) are not shaped in phase 1.
 - CJK text uses Simplified Chinese glyph forms for all Han characters (DECISIONS.md D11).
 - HTML is a small safe subset; no CSS, no remote images (D14).
+- Office conversion uses LibreOffice. Layout can shift where fonts are substituted (reported in `X-Warnings`);
+  SmartArt, some charts and form controls may differ from the original; spreadsheets print per sheet using their own
+  print settings; embedded audio and video are dropped. Password-protected files are refused. Macros never run.
+- The API keeps conversion jobs in memory, so run it as a single process.
 
 ## Configuration
 
 API settings come from `PDFSTUDIO_*` environment variables: `MAX_UPLOAD_MB` (50), `MAX_PAGES` (500),
-`MAX_IMAGE_PIXELS` (150M), `CONVERT_TIMEOUT_S` (60), `SOFFICE_PATH` (`soffice`), `CORS_ORIGINS`,
+`MAX_IMAGE_PIXELS` (150M), `CONVERT_TIMEOUT_S` (60), `SYNC_JOB_LIMIT_S` (30), `MAX_CONCURRENT_CONVERSIONS` (2), `SOFFICE_PATH` (`soffice`), `CORS_ORIGINS`,
 `FONT_DIRS`, `FONT_CACHE_DIR`.
 
-Tests need `qpdf` and the fonts on the host: `apt-get install qpdf fonts-noto-core fonts-noto-cjk fonts-liberation2 fonts-dejavu-core`.
+Tests need `qpdf` and the fonts on the host: `apt-get install qpdf fonts-noto-core fonts-noto-cjk fonts-liberation2 fonts-dejavu-core fonts-crosextra-carlito fonts-crosextra-caladea libreoffice-core libreoffice-writer libreoffice-calc libreoffice-impress`.
+Office fixtures are regenerated with `tests/fixtures/office/generate_fixtures.py`.
 
 ## Licensing
 

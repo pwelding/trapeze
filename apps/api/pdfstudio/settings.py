@@ -14,6 +14,11 @@ class Settings(BaseSettings):
     max_image_pixels: int = 150_000_000
     convert_timeout_s: int = 60
     sync_job_limit_s: int = 30
+    max_concurrent_conversions: int = 2
+    job_ttl_s: int = 900
+    # Office files are zip containers; refuse obvious zip bombs before LibreOffice sees them.
+    max_zip_entries: int = 10_000
+    max_zip_uncompressed_mb: int = 1024
     soffice_path: str = "soffice"
     cors_origins: list[str] = ["http://localhost:5173"]
     font_dirs: list[Path] = [Path("/usr/share/fonts"), Path("/usr/local/share/fonts")]

@@ -23,6 +23,7 @@ sign-off (see DECISIONS.md); **review** = dev-only license outside both lists.
 | Python | lxml | 6.2.1 | BSD-3-Clause | allowed |  |
 | Python | markdown-it-py | 4.3.0 | MIT | allowed | from classifier |
 | Python | mdurl | 0.1.2 | MIT | allowed | from classifier |
+| Python | olefile | 0.47 | BSD-3-Clause | allowed |  |
 | Python | opentelemetry-api | 1.46.1 | Apache-2.0 | allowed |  |
 | Python | packaging | 26.4 | Apache-2.0 OR BSD-2-Clause | allowed |  |
 | Python | pikepdf | 10.18.4 | MPL-2.0 | allowed |  |
@@ -42,6 +43,7 @@ sign-off (see DECISIONS.md); **review** = dev-only license outside both lists.
 | Python | uvloop | 0.23.0 | MIT | allowed |  |
 | Python | watchfiles | 1.3.0 | MIT | allowed |  |
 | Python | websockets | 17.4 | BSD-3-Clause | allowed |  |
+| System | Carlito and Caladea fonts | Debian/base image | OFL-1.1 | allowed | Metric-compatible substitutes for common office fonts (Debian fonts-crosextra-*) |
 | System | CPython | Debian/base image | Python-2.0 | allowed | API runtime (python:3.12-slim base image) |
 | System | DejaVu fonts | Debian/base image | Bitstream-Vera | allowed | Fallback fonts (Debian fonts-dejavu-core) |
 | System | Liberation fonts | Debian/base image | OFL-1.1 | allowed | Metric-compatible fallback fonts (Debian fonts-liberation2) |
@@ -61,18 +63,27 @@ sign-off (see DECISIONS.md); **review** = dev-only license outside both lists.
 | Ecosystem | Package | Version | License | Status | Notes |
 |---|---|---|---|---|---|
 | Python | ast-serialize | 0.13.1 | MIT | allowed |  |
+| Python | cffi | 2.1.1 | MIT-0 | review |  |
+| Python | cryptography | 51.0.1 | Apache-2.0 OR BSD-3-Clause | allowed |  |
+| Python | et-xmlfile | 2.0.0 | MIT | allowed |  |
 | Python | httpcore2 | 2.18.0 | BSD-3-Clause | allowed |  |
 | Python | httpx2 | 2.18.0 | BSD-3-Clause | allowed |  |
 | Python | iniconfig | 2.3.1 | MIT | allowed |  |
 | Python | librt | 0.17.0 | MIT | allowed |  |
+| Python | msoffcrypto-tool | 6.1.0 | MIT | allowed |  |
 | Python | mypy | 2.4.1 | MIT | allowed |  |
 | Python | mypy-extensions | 1.2.0 | MIT | allowed |  |
+| Python | openpyxl | 3.1.5 | MIT | allowed |  |
 | Python | pathspec | 1.1.1 | MPL-2.0 | allowed | from classifier |
 | Python | pluggy | 1.7.0 | MIT | allowed |  |
+| Python | pycparser | 3.12 | BSD-3-Clause | allowed |  |
 | Python | pygments | 2.21.0 | BSD-2-Clause | allowed |  |
 | Python | pytest | 9.2.0 | MIT | allowed |  |
+| Python | python-docx | 1.2.0 | MIT | allowed |  |
+| Python | python-pptx | 1.0.2 | MIT | allowed |  |
 | Python | ruff | 0.17.6 | MIT | allowed |  |
 | Python | truststore | 0.10.5 | MIT | allowed |  |
+| Python | xlsxwriter | 3.3.5 | BSD-2-Clause | allowed |  |
 | npm | @babel/code-frame | 7.29.17 | MIT | allowed |  |
 | npm | @babel/compat-data | 7.29.17 | MIT | allowed |  |
 | npm | @babel/core | 7.29.17 | MIT | allowed |  |

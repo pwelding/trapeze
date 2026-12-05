@@ -7,6 +7,7 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       libreoffice-core libreoffice-writer libreoffice-calc libreoffice-impress \
       fonts-noto-core fonts-noto-cjk fonts-liberation2 fonts-dejavu-core \
+      fonts-crosextra-carlito fonts-crosextra-caladea fontconfig \
       qpdf tini \
  && rm -rf /var/lib/apt/lists/*
 

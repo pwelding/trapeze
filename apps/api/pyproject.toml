@@ -15,6 +15,7 @@ dependencies = [
     "pillow",
     "fonttools>=4.69.1",
     "markdown-it-py>=4.3.0",
+    "olefile>=0.47",
 ]
 
 [dependency-groups]
@@ -23,6 +24,10 @@ dev = [
     "httpx2",
     "ruff",
     "mypy",
+    "python-docx>=1.2.0",
+    "openpyxl>=3.1.5",
+    "python-pptx>=1.0.2",
+    "msoffcrypto-tool>=6.1.0",
 ]
 
 [build-system]
@@ -51,6 +56,6 @@ packages = ["pdfstudio"]
 testpaths = ["tests"]
 
 [[tool.mypy.overrides]]
-module = ["reportlab.*", "fontTools.*", "pypdfium2.*"]
+module = ["reportlab.*", "fontTools.*", "pypdfium2.*", "olefile.*"]
 ignore_missing_imports = true
 disallow_subclassing_any = false

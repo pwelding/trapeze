@@ -1,0 +1,16 @@
+{
+  "pages": {
+    "simple.docx": 1,
+    "tables-images.docx": 2,
+    "fonts.docx": 1,
+    "budget.xlsx": 2,
+    "slides.pptx": 3,
+    "notes.txt": 1,
+    "report.odt": 2,
+    "legacy.doc": 2,
+    "letter.rtf": 1,
+    "budget.ods": 2,
+    "slides.odp": 3
+  },
+  "password": "fixture-password"
+}

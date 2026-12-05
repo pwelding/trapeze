@@ -6,14 +6,23 @@ services:
       PDFSTUDIO_MAX_PAGES: "500"
       PDFSTUDIO_CONVERT_TIMEOUT_S: "60"
     tmpfs:
-      - /tmp:size=1g
+      - /tmp:size=2g
+    # The API (and LibreOffice inside it) sits on an internal network with no route out,
+    # so documents cannot fetch remote content during conversion.
+    networks: [backend]
     restart: unless-stopped
 
   web:
     build: ./apps/web
     ports:
       - "8080:80"
+    networks: [backend, frontend]
     depends_on:
       api:
         condition: service_healthy
     restart: unless-stopped
+
+networks:
+  backend:
+    internal: true
+  frontend: {}

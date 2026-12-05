@@ -80,6 +80,15 @@ export function postForPdf(
     xhr.onerror = () => reject(new ApiError(0, "network_error", "Could not reach the service"));
     xhr.onload = async () => {
       const blob = xhr.response as Blob;
+      if (xhr.status === 202) {
+        try {
+          const job = JSON.parse(await blob.text()) as JobStatus;
+          resolve(await waitForJob(job));
+        } catch (err) {
+          reject(err instanceof ApiError ? err : new ApiError(0, "job_error", "Lost track of the conversion"));
+        }
+        return;
+      }
       if (xhr.status >= 200 && xhr.status < 300) {
         resolve({
           blob,
@@ -98,4 +107,41 @@ export function postForPdf(
       xhr.send(JSON.stringify(body));
     }
   });
+}
+
+export interface JobStatus {
+  job_id: string;
+  status: "queued" | "running" | "done" | "failed";
+  status_url: string;
+  result_url?: string;
+  error?: { code: string; message: string };
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Poll a long-running job until it finishes, then download its PDF. */
+export async function waitForJob(
+  job: JobStatus,
+  fetchImpl: typeof fetch = fetch,
+  intervalMs = 1500,
+): Promise<PdfResult> {
+  let current = job;
+  for (;;) {
+    if (current.status === "failed") {
+      throw new ApiError(422, current.error?.code ?? "job_failed", current.error?.message ?? "Conversion failed");
+    }
+    if (current.status === "done" && current.result_url) {
+      const res = await fetchImpl(current.result_url);
+      if (!res.ok) throw await toApiError(res);
+      return {
+        blob: await res.blob(),
+        warnings: parseWarnings(res.headers.get("X-Warnings")),
+        filename: filenameFrom(res.headers.get("Content-Disposition"), "converted.pdf"),
+      };
+    }
+    await sleep(intervalMs);
+    const res = await fetchImpl(current.status_url);
+    if (!res.ok) throw await toApiError(res);
+    current = (await res.json()) as JobStatus;
+  }
 }
