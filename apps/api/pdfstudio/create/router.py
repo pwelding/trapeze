@@ -52,4 +52,4 @@ async def from_images(
         data, warnings = await run_in_threadpool(
             create_from_images, paths, fit, page_size, orientation
         )
-    return pdf_response(data, warnings, "images.pdf")
+    return await run_in_threadpool(pdf_response, data, warnings, "images.pdf")

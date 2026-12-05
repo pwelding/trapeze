@@ -88,16 +88,15 @@ Markdown raw HTML is shown as text, not interpreted. HTML goes through an allowl
 with their content; unknown tags are unwrapped (text kept); event handlers and non-http(s)/mailto links are dropped.
 Images must be inline `data:` PNG or JPEG; anything else is skipped. Every removal is reported in `X-Warnings`.
 
-## D15. Where validation runs (Open)
-Every PDF produced in the test suite passes `qpdf --check`, renders every page with PDFium, and has all fonts
-embedded. CI also opens one sample per creation path with pdf.js and fails on any warning. The API does **not**
-re-validate each PDF at request time. **Question:** is test-time validation enough, or should the API also check each
-output before returning it (adds latency)?
+## D15. Every PDF is validated at request time (Resolved: Paul, 2026-12-05)
+Before any PDF is returned, the API runs `qpdf --check` (no warnings allowed, 60 s timeout) and renders every page
+with PDFium at low resolution. A failure returns 500 `output_validation_failed` and is logged; a server without qpdf
+returns 500 `validator_unavailable`. The test suite additionally checks that all fonts are embedded, and CI opens samples
+with pdf.js.
 
-## D16. Playwright e2e deferred to M5 (Open)
+## D16. Playwright e2e deferred to M5 (Resolved: Paul agreed, 2026-12-05)
 The spec lists Playwright happy-path tests with screenshot comparison. M1 covers the UI with Vitest component tests;
 Playwright needs browser downloads and baseline images, which fit better with the M5 hardening work.
-**Question:** OK to add Playwright in M5, or do you want it now?
 
 ## D17. Create UI in M1 (Done)
 M1 includes a working Create workspace: blank/text/images modes, drag-and-drop with type and size checks, upload
