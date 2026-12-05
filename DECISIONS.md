@@ -145,3 +145,27 @@ sheet using each sheet's print settings; embedded video and audio are dropped.
 ## D23. MIT-0 allowed (Resolved: approved by Paul, 2026-12-05)
 `cffi` (MIT-0, a permissive MIT variant) arrives as a dev-only dependency of `msoffcrypto-tool`, which the fixture
 generator uses to make the password-protected fixture. It does not ship. MIT-0 is now on the allow list.
+
+## W1. Word add-in (Outside the spec; requested by Paul, 2026-12-05)
+Paul asked to use PDF Studio from inside Microsoft Word. The spec has no Office integration, so this is an addition,
+kept separate from the M0 to M5 milestones and numbered W1+ to avoid clashing with milestone decisions.
+- v1 is a task pane add-in for Word (classic XML manifest, `apps/word-addin`). A PDF Studio button on the Home tab opens
+  a panel with one action: send the open document (read with Office's File API as .docx) to
+  `POST /api/v1/pdf/convert/office` (M2) and offer the validated PDF to save. Long conversions are polled through
+  the M2 job endpoints. If the API reports no Office converter, the panel says so instead of offering the button.
+- Runs locally only (Paul chose this over hosting, 2026-12-05). Word loads add-ins only over HTTPS, so an nginx
+  container (Compose profile `word`) serves the panel on `https://localhost:3443`, published on 127.0.0.1 only, and
+  proxies `/api` to the API, so the panel and API share one origin and the API's CORS setting needs no change. Documents never leave the computer.
+- HTTPS certificate: created in the container on first start. A root that is name-constrained to `localhost` and
+  `127.0.0.1` signs one server certificate, then its private key is deleted, so trusting the root cannot expose any
+  other site. `scripts/word-addin/install.ps1` trusts it for the current Windows user only and registers the manifest
+  under `HKCU\Software\Microsoft\Office\16.0\WEF\Developer` (the per-user developer sideload key that Microsoft's own
+  tooling uses). No Node.js is needed on the Windows machine.
+- The Office JavaScript API (`office.js`) is loaded at runtime from Microsoft's CDN, which Microsoft requires for
+  add-ins. It is part of the Word platform, like Word itself: not bundled, redistributed or listed as a dependency.
+  Only `@types/office-js` (MIT, dev-only) is installed. **Open: Paul to confirm this is acceptable under the license
+  policy.**
+- Saving the PDF uses a normal download link inside the panel. Word on Windows runs panels in Edge WebView2, which
+  supports downloads, but this could not be tested from the build environment. **Open: confirm on Paul's machine.**
+- Not in v1: editing PDFs from Word, Word on the web or Mac, and installing on other people's machines (that needs a
+  hosted HTTPS server, sign-in and upload limits).

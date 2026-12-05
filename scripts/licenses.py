@@ -27,7 +27,10 @@ POLICY = json.loads((ROOT / "scripts/license_policy.json").read_text())
 SYSTEM = json.loads((ROOT / "scripts/system_components.json").read_text())
 OUTPUT = ROOT / "THIRD_PARTY_LICENSES.md"
 API_DIST = "pdfstudio-api"
-WEB_LOCK = ROOT / "apps/web/package-lock.json"
+WEB_LOCKS = {
+    "npm": ROOT / "apps/web/package-lock.json",
+    "npm (Word add-in)": ROOT / "apps/word-addin/package-lock.json",
+}
 
 CLASSIFIER_MAP = {
     "MIT License": "MIT",
@@ -106,14 +109,16 @@ def python_deps() -> list[Dep]:
 
 
 def web_deps() -> list[Dep]:
-    packages = json.loads(WEB_LOCK.read_text())["packages"]
     deps = []
-    for path, info in packages.items():
-        if not path:
-            continue  # the app itself
-        name = path.rsplit("node_modules/", 1)[1]
-        scope = "dev" if info.get("dev") or info.get("devOptional") else "runtime"
-        deps.append(Dep("npm", name, info.get("version", "?"), info.get("license") or "UNKNOWN", scope))
+    for ecosystem, lock in WEB_LOCKS.items():
+        packages = json.loads(lock.read_text())["packages"]
+        for path, info in packages.items():
+            if not path:
+                continue  # the app itself
+            name = path.rsplit("node_modules/", 1)[1]
+            scope = "dev" if info.get("dev") or info.get("devOptional") else "runtime"
+            lic = info.get("license") or "UNKNOWN"
+            deps.append(Dep(ecosystem, name, info.get("version", "?"), lic, scope))
     return deps
 
 

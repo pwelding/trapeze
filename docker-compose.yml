@@ -22,6 +22,21 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Word add-in (optional): `docker compose --profile word up`. Serves the task pane over
+  # HTTPS on this computer only and proxies /api to the API. See README "Use in Word".
+  word-addin:
+    profiles: [word]
+    build: ./apps/word-addin
+    ports:
+      - "127.0.0.1:3443:443"
+    volumes:
+      - ./.addin-certs:/certs
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [backend, frontend]
+    restart: unless-stopped
+
 networks:
   backend:
     internal: true

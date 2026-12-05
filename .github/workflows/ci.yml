@@ -51,6 +51,20 @@ jobs:
       - run: make test-web
       - run: cd apps/web && npm run build
 
+  word-addin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/word-addin/package-lock.json
+      - run: make install-addin
+      - run: make lint-addin
+      - run: make test-addin
+      - run: cd apps/word-addin && npm run build
+
   policy:
     name: License and naming policy
     runs-on: ubuntu-latest
@@ -65,7 +79,7 @@ jobs:
 
   docker:
     runs-on: ubuntu-latest
-    needs: [api, web]
+    needs: [api, web, word-addin]
     steps:
       - uses: actions/checkout@v4
       - run: docker compose build
@@ -78,5 +92,14 @@ jobs:
             http://localhost:8080/api/v1/pdf/convert/office
           head -c 5 out.pdf | grep -q '%PDF-'
           cat headers.txt
+      - name: Word add-in serves HTTPS with its local certificate and proxies the API
+        run: |
+          docker compose --profile word up -d --build --wait word-addin
+          curl --fail --silent --cacert .addin-certs/pdfstudio-local-ca.crt https://localhost:3443/taskpane.html | grep -q "PDF Studio"
+          curl --fail --silent --cacert .addin-certs/pdfstudio-local-ca.crt https://localhost:3443/api/v1/health
+          curl --fail --silent --cacert .addin-certs/pdfstudio-local-ca.crt -o /dev/null https://localhost:3443/assets/icon-32.png
+          curl --fail --silent --show-error --cacert .addin-certs/pdfstudio-local-ca.crt -o addin.pdf \
+            -F file=@tests/fixtures/office/simple.docx https://localhost:3443/api/v1/pdf/convert/office
+          head -c 5 addin.pdf | grep -q '%PDF-'
       - if: always()
-        run: docker compose logs && docker compose down
+        run: docker compose --profile word logs && docker compose --profile word down
