@@ -1,0 +1,36 @@
+"""FastAPI application entry point."""
+
+from fastapi import APIRouter, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from . import __version__
+from .errors import install_error_handlers
+from .health import router as health_router
+from .settings import settings
+
+API_BASE = "/api/v1"
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(
+        title="PDF Studio API",
+        version=__version__,
+        openapi_url=f"{API_BASE}/openapi.json",
+        docs_url=f"{API_BASE}/docs",
+        redoc_url=None,
+    )
+    install_error_handlers(app)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_methods=["GET", "POST"],
+        allow_headers=["*"],
+        expose_headers=["X-Warnings"],
+    )
+    api = APIRouter(prefix=API_BASE)
+    api.include_router(health_router)
+    app.include_router(api)
+    return app
+
+
+app = create_app()

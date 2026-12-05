@@ -1,0 +1,241 @@
+spec_version: 1
+project:
+  name: pdf-studio            # placeholder; must NOT contain "Adobe", "Acrobat", "Reader"
+  summary: >
+    Open-source-based PDF tool. Phase 1 delivers three capabilities:
+    (1) create PDFs, (2) convert Word/LibreOffice documents to PDF, (3) edit PDFs.
+  status: draft
+  assumptions:   # change these before building if wrong
+    platform: web app (React frontend + Python API); desktop wrapper (Tauri) is a later phase
+    distribution: undecided; license policy below keeps closed-source commercial use possible
+    auth: none in phase 1 (single-user, local or self-hosted)
+
+constraints:
+  license_policy:
+    allowed: [MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0, ISC, MPL-2.0]
+    forbidden: [AGPL-3.0, GPL-2.0, GPL-3.0, LGPL-static-link, SSPL, commercial-trial]
+    forbidden_packages: [pymupdf, mupdf, fitz, itext, ghostscript, poppler, pdftk, xpdf]
+    note: >
+      MPL-2.0 packages (pikepdf, OCRmyPDF, LibreOffice) may be used unmodified as dependencies
+      or external processes. Record every dependency and license in THIRD_PARTY_LICENSES.md.
+  ip_guardrails:
+    - Implement only open standards (ISO 32000-1/-2). No Adobe-proprietary extensions.
+    - Do not use the names Adobe, Acrobat, Reader, Creative Cloud in code, UI strings, docs or package names.
+    - Original UI, layout, icons and tool names. Do not copy Adobe panel structure, iconography, or terminology.
+    - Use open fonts only (Noto, Liberation, DejaVu). Never bundle Adobe fonts.
+    - No Adobe Sign / Adobe API integrations. No XFA support.
+    - Not legal advice; patent review by counsel is required before commercial release.
+  security:
+    - Uploaded files are untrusted. Process each upload in its own temp dir; delete after job.
+    - Never run uploaded content through a shell; pass args as arrays, no string interpolation.
+    - LibreOffice runs with a fresh per-job profile dir (-env:UserInstallation), no network, hard timeout.
+    - Enforce max upload size (default 50 MB) and max pages (default 500). Validate magic bytes, not just extension.
+    - Disable macros and external-link updating for office conversion.
+    - Strip nothing silently: report warnings to the client.
+
+stack:
+  frontend:
+    language: TypeScript
+    framework: React + Vite
+    pdf_view: pdfjs-dist            # Apache-2.0
+    pdf_client_edit: pdf-lib        # MIT; used for overlay operations in-browser where feasible
+  backend:
+    language: Python 3.11+
+    framework: FastAPI
+    libs:
+      - pikepdf          # MPL-2.0; structure, merge/split, metadata, encryption (wraps qpdf)
+      - pypdfium2        # BSD/Apache-2.0; rendering, text extraction, page-object edit via PDFium
+      - reportlab        # BSD; PDF creation from scratch (open-source edition only)
+      - pillow           # HPND; image handling
+      - python-multipart
+      - pytest
+  external_processes:
+    - libreoffice (soffice --headless)   # MPL-2.0; document conversion, invoked as subprocess only
+  fonts: [Noto Sans, Noto Serif, Liberation Sans, Liberation Serif, Liberation Mono]
+  packaging: docker-compose (api + web); Dockerfile installs libreoffice-core, writer, calc, impress, fonts
+
+repo_layout:
+  - apps/web/            # React app
+  - apps/api/            # FastAPI app
+  - apps/api/pdfstudio/create/
+  - apps/api/pdfstudio/convert/
+  - apps/api/pdfstudio/edit/
+  - tests/fixtures/      # sample docx, odt, pdf (including malformed ones)
+  - tests/
+  - THIRD_PARTY_LICENSES.md
+  - docker-compose.yml
+
+api:
+  base: /api/v1
+  conventions:
+    errors: "JSON {error:{code,message,details?}}; 4xx for client faults, 5xx for server faults"
+    jobs: "Conversions are synchronous under 30s; otherwise return job id and poll GET /jobs/{id}"
+    response_pdf: "application/pdf stream plus X-Warnings header (JSON array) when non-fatal issues occurred"
+  endpoints:
+    - id: create.blank
+      method: POST
+      path: /pdf/create/blank
+      body: {page_size: "A4|Letter|Legal|custom", pages: int, orientation: "portrait|landscape"}
+    - id: create.from_text
+      method: POST
+      path: /pdf/create/from-text
+      body: {format: "plain|markdown|html", content: string, page_size: string, font: string, margins_mm: number}
+      note: html support limited to a safe subset (headings, paragraphs, lists, tables, images, bold/italic); sanitize, no scripts, no remote fetches
+    - id: create.from_images
+      method: POST
+      path: /pdf/create/from-images
+      body: {files: "multipart images (jpg,png,tiff)", fit: "fit|fill|original", page_size: string}
+    - id: convert.office
+      method: POST
+      path: /pdf/convert/office
+      body: {file: "multipart .docx .doc .odt .rtf .xlsx .ods .pptx .odp .txt"}
+    - id: edit.inspect
+      method: POST
+      path: /pdf/edit/inspect
+      returns: "page sizes, text runs with bbox/font/size, images with bbox, annotations, form fields, encryption status"
+    - id: edit.apply
+      method: POST
+      path: /pdf/edit/apply
+      body: {file: multipart, operations: "JSON array, see edit_operations"}
+    - id: edit.render
+      method: POST
+      path: /pdf/edit/render
+      body: {file: multipart, page: int, scale: number}
+      returns: image/png
+    - id: health
+      method: GET
+      path: /health
+
+edit_operations:   # applied in order, atomically; any failure aborts and returns the error with operation index
+  - op: rotate_pages
+    args: {pages: [int], degrees: "90|180|270"}
+  - op: delete_pages
+    args: {pages: [int]}
+  - op: reorder_pages
+    args: {order: [int]}
+  - op: insert_pages
+    args: {at: int, source: "blank|file ref", pages: "[int]?"}
+  - op: extract_pages
+    args: {pages: [int]}
+  - op: merge
+    args: {files: [file ref], order: "[int]?"}
+  - op: split
+    args: {ranges: ["1-3","4-6"]}
+  - op: add_text
+    args: {page: int, x: number, y: number, text: string, font: string, size: number, color: "#RRGGBB", rotation: "number?"}
+  - op: add_image
+    args: {page: int, x: number, y: number, width: number, height: number, image: file ref}
+  - op: add_shape
+    args: {page: int, kind: "rect|ellipse|line", x: number, y: number, w: number, h: number, stroke: "string?", fill: "string?", width: "number?"}
+  - op: add_highlight
+    args: {page: int, quads: [[number]], color: string}
+  - op: add_note
+    args: {page: int, x: number, y: number, text: string}
+  - op: replace_text
+    args: {page: int, object_id: string, new_text: string, font: "string?", size: "number?"}
+    behavior: >
+      Uses PDFium page-object editing: remove the target text object and insert a new text object at the
+      same origin. Granularity is one text run. If the original font is not embedded or not available, fall back to
+      an open font and return a warning. No paragraph reflow in phase 1.
+  - op: delete_object
+    args: {page: int, object_id: string}
+  - op: move_object
+    args: {page: int, object_id: string, dx: number, dy: number}
+  - op: set_metadata
+    args: {title: "string?", author: "string?", subject: "string?", keywords: "string?"}
+  - op: watermark
+    args: {text: string, opacity: number, rotation: number, pages: "[int]?"}
+  - op: set_password
+    args: {user: "string?", owner: "string?", permissions: "[string]?"}
+
+edit_coordinate_system: "PDF user space points (1/72 in), origin bottom-left; UI converts from screen space"
+
+features:
+  - id: F1
+    name: Create PDFs
+    priority: 1
+    acceptance:
+      - Blank PDF creation works for A4, Letter, Legal and custom sizes, 1-500 pages.
+      - Markdown and plain text render with headings, lists, code blocks, tables, embedded images and automatic page breaks.
+      - Unicode text (Latin, Cyrillic, Greek, CJK via Noto) renders correctly with fonts embedded.
+      - Image-to-PDF supports JPEG, PNG, TIFF multipage; no re-encoding of JPEG unless required.
+      - Output validates with qpdf --check and opens in pdf.js and PDFium with no errors.
+  - id: F2
+    name: Convert Word and LibreOffice documents to PDF
+    priority: 2
+    acceptance:
+      - Supports docx, doc, odt, rtf, txt, xlsx, ods, pptx, odp.
+      - Conversion runs in an isolated LibreOffice process with timeout (default 60s) and kills the process tree on timeout.
+      - Concurrent requests do not collide (unique profile dir per job).
+      - Fonts are embedded; missing-font substitutions are reported in X-Warnings.
+      - Output preserves page count within tolerance on the provided fixture set; known fidelity limits are documented.
+      - Password-protected or corrupt input returns a clear 4xx error, never a hang.
+      - Macros are not executed.
+  - id: F3
+    name: Edit PDFs
+    priority: 3
+    acceptance:
+      - All edit_operations above work and are covered by unit tests on fixtures.
+      - Text replacement works on a standard single-font fixture and reports warnings on font fallback.
+      - Edited output is valid (qpdf --check), preserves bookmarks, metadata and links on untouched pages.
+      - Original upload is never modified; output is always a new file.
+      - UI offers page-thumbnail organizer, click-to-place text/image/shape tools, select-and-edit text runs, undo/redo, and download.
+      - Encrypted input requires password; unsupported encryption returns a clear error.
+    known_limits:
+      - Paragraph reflow is not supported.
+      - Redaction of sensitive data is NOT covered in phase 1; replace_text and shape overlays must not be marketed as secure redaction.
+      - Scanned PDFs have no editable text without OCR (phase 2).
+
+frontend_requirements:
+  - Three top-level workspaces: Create, Convert, Edit. Original layout and visual design.
+  - Drag-and-drop upload with progress, size/type validation, and clear error toasts.
+  - Edit view: page thumbnails, main canvas rendered by pdf.js, text layer for selection, tool palette, properties panel.
+  - Keyboard shortcuts for undo/redo, zoom, delete.
+  - Accessible: keyboard navigable, ARIA labels, sufficient contrast.
+
+testing:
+  unit: pytest for each operation and creator; vitest for frontend logic
+  fixtures:
+    - simple docx, docx with tables/images, odt, xlsx, pptx, corrupt docx, password-protected docx
+    - simple pdf, multi-page pdf, pdf with embedded fonts, pdf without embedded fonts, encrypted pdf, malformed pdf
+  validation: [qpdf --check, pypdfium2 load-and-render each output page, no stderr warnings from pdf.js]
+  e2e: Playwright (create, convert, edit happy paths) with screenshot comparison on rendered output pages
+  security: tests for oversize upload, wrong magic bytes, path traversal in filenames, LibreOffice timeout kill
+
+milestones:
+  - id: M0
+    name: Scaffold
+    deliverables: [repo layout, docker-compose, health endpoint, CI running lint and tests, THIRD_PARTY_LICENSES.md generation]
+  - id: M1
+    name: Create PDFs (F1)
+    depends_on: [M0]
+  - id: M2
+    name: Office to PDF (F2)
+    depends_on: [M0]
+  - id: M3
+    name: Edit engine API (F3 backend)
+    depends_on: [M0]
+  - id: M4
+    name: Edit UI (F3 frontend)
+    depends_on: [M3]
+  - id: M5
+    name: Hardening
+    deliverables: [security tests, load test of conversion queue, docs, license audit]
+    depends_on: [M1, M2, M4]
+
+out_of_scope_phase_1:
+  - OCR, true redaction, digital signatures, form creation, PDF/A, accessibility tagging, document comparison
+  - Paragraph reflow editing, XFA, 3D, multimedia, preflight
+  - Accounts, cloud storage, e-sign workflows, mobile apps
+  - AI features (planned phase 2)
+
+definition_of_done:
+  - All acceptance criteria for F1-F3 pass in CI.
+  - docker compose up starts the full app with no manual steps.
+  - License audit shows no forbidden packages; no Adobe-related strings in the repo (grep check in CI).
+  - README documents setup, API, known limitations and fidelity caveats.
+
+open_questions:
+  - Final product name?
+  - Closed-source or open-source distribution?
+  - Hosted multi-user service or local single-user tool?

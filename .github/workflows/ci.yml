@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: make install-api
+      - run: make lint-api
+      - run: make test-api
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: make install-web
+      - run: make lint-web
+      - run: make test-web
+      - run: cd apps/web && npm run build
+
+  policy:
+    name: License and naming policy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: make install-api
+      # The license generator reads apps/web/package-lock.json, so node_modules is not needed.
+      - run: make names
+      - run: make licenses-check
+      - run: make test-tooling
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: [api, web]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build
+      - run: docker compose up -d --wait
+      - run: curl --fail --silent http://localhost:8080/api/v1/health
+      - if: always()
+        run: docker compose logs && docker compose down

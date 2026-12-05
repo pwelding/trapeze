@@ -1,0 +1,19 @@
+services:
+  api:
+    build: ./apps/api
+    environment:
+      PDFSTUDIO_MAX_UPLOAD_MB: "50"
+      PDFSTUDIO_MAX_PAGES: "500"
+      PDFSTUDIO_CONVERT_TIMEOUT_S: "60"
+    tmpfs:
+      - /tmp:size=1g
+    restart: unless-stopped
+
+  web:
+    build: ./apps/web
+    ports:
+      - "8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped

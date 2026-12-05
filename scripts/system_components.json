@@ -1,0 +1,42 @@
+[
+  {
+    "name": "LibreOffice",
+    "license": "MPL-2.0",
+    "use": "Office-to-PDF conversion, run as an unmodified external process (Debian package)"
+  },
+  {
+    "name": "qpdf",
+    "license": "Apache-2.0",
+    "use": "qpdf --check validation of generated PDFs (Debian package)"
+  },
+  {
+    "name": "Noto fonts",
+    "license": "OFL-1.1",
+    "use": "Default open fonts, including CJK (Debian fonts-noto-core, fonts-noto-cjk)"
+  },
+  {
+    "name": "Liberation fonts",
+    "license": "OFL-1.1",
+    "use": "Metric-compatible fallback fonts (Debian fonts-liberation2)"
+  },
+  {
+    "name": "DejaVu fonts",
+    "license": "Bitstream-Vera",
+    "use": "Fallback fonts (Debian fonts-dejavu-core)"
+  },
+  {
+    "name": "CPython",
+    "license": "Python-2.0",
+    "use": "API runtime (python:3.12-slim base image)"
+  },
+  {
+    "name": "Node.js",
+    "license": "MIT",
+    "use": "Web build and dev server (node:22-slim base image)"
+  },
+  {
+    "name": "nginx",
+    "license": "BSD-2-Clause",
+    "use": "Serves the built web app and proxies /api (nginx:1.29-alpine image)"
+  }
+]

@@ -1,0 +1,12 @@
+{
+  "_comment": "License policy from spec.yaml constraints.license_policy. 'allowed' and 'forbidden' mirror the spec. 'allowed_pending_review' holds permissive licenses the spec did not list but that appear in required dependencies; see DECISIONS.md D3.",
+  "allowed": ["MIT", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "ISC", "MPL-2.0"],
+  "allowed_pending_review": ["MIT-CMU", "HPND", "PSF-2.0", "Python-2.0", "0BSD", "Unlicense", "CC0-1.0", "BlueOak-1.0.0", "Zlib", "OFL-1.1", "Bitstream-Vera"],
+  "forbidden": ["AGPL-3.0", "AGPL-3.0-only", "AGPL-3.0-or-later", "GPL-2.0", "GPL-2.0-only", "GPL-2.0-or-later", "GPL-3.0", "GPL-3.0-only", "GPL-3.0-or-later", "SSPL-1.0", "LGPL-2.1", "LGPL-2.1-only", "LGPL-2.1-or-later", "LGPL-3.0", "LGPL-3.0-only", "LGPL-3.0-or-later"],
+  "forbidden_packages": ["pymupdf", "mupdf", "fitz", "itext", "itextpdf", "ghostscript", "poppler", "pdftk", "xpdf", "pdf2image", "pdftotext", "python-poppler"],
+  "overrides": {
+    "reportlab": {"license": "BSD-3-Clause", "note": "Metadata says 'BSD license (see license.txt)'; the open-source edition ships a 3-clause BSD license text."},
+    "pypdfium2": {"license": "BSD-3-Clause AND Apache-2.0", "note": "Wheel bundles a PDFium binary (BSD-3-Clause/Apache-2.0) with its third-party notices (FreeType, libjpeg-turbo, LittleCMS, OpenJPEG, zlib, ICU); see the wheel's LicenseRef files."}
+  },
+  "_lgpl_note": "LGPL is listed as forbidden in all forms here because the spec forbids LGPL-static-link and nothing in phase 1 needs dynamic LGPL either. Revisit if a dependency requires it."
+}

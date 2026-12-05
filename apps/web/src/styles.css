@@ -1,0 +1,32 @@
+:root {
+  --bg: #f6f5f1;
+  --surface: #ffffff;
+  --ink: #1d2433;
+  --muted: #4f5868;
+  --accent: #1f6f5c;
+  --ok: #1f6f5c;
+  --bad: #a3361f;
+  font-family: "Noto Sans", "Liberation Sans", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+body { margin: 0; }
+.shell { min-height: 100vh; display: flex; flex-direction: column; }
+.topbar {
+  display: flex; align-items: center; gap: 1.5rem;
+  padding: 0.75rem 1.25rem; background: var(--surface);
+  border-bottom: 1px solid #dcd9d0;
+}
+.brand { font-weight: 700; letter-spacing: 0.02em; }
+.tabs { display: flex; gap: 0.25rem; }
+.tabs button {
+  font: inherit; padding: 0.4rem 0.9rem; border: 1px solid transparent;
+  border-radius: 999px; background: none; color: var(--ink); cursor: pointer;
+}
+.tabs button[aria-selected="true"] { background: var(--accent); color: #fff; }
+.tabs button:focus-visible { outline: 3px solid #e0a526; outline-offset: 2px; }
+.status { margin-left: auto; font-size: 0.875rem; color: var(--muted); }
+.status-ok { color: var(--ok); }
+.status-down { color: var(--bad); }
+.panel { padding: 2rem 1.25rem; max-width: 60rem; }
+.muted { color: var(--muted); }
