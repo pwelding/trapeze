@@ -13,6 +13,8 @@ dependencies = [
     "pypdfium2",
     "reportlab",
     "pillow",
+    "fonttools>=4.69.1",
+    "markdown-it-py>=4.3.0",
 ]
 
 [dependency-groups]
@@ -38,7 +40,7 @@ target-version = "py311"
 select = ["E", "F", "W", "I", "B", "UP", "S", "N", "SIM"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101"]
+"tests/**" = ["S101", "E501"]
 
 [tool.mypy]
 python_version = "3.11"
@@ -47,3 +49,8 @@ packages = ["pdfstudio"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[[tool.mypy.overrides]]
+module = ["reportlab.*", "fontTools.*", "pypdfium2.*"]
+ignore_missing_imports = true
+disallow_subclassing_any = false

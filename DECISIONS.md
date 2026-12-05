@@ -57,3 +57,47 @@ is the real check.
 
 ## D10. Repository (Resolved)
 Home is `github.com/pwelding/trapeze`; Paul approved pushing M0 to `main` on 2026-12-05.
+
+---
+
+# M1: Create PDFs
+
+## D11. CJK text uses a converted Noto Sans CJK (Done)
+Debian's Noto Sans CJK has PostScript (CFF) outlines, which ReportLab cannot embed. The API converts the Simplified
+Chinese face to TrueType outlines with fontTools (MIT) once, at Docker build time (about 30 s; cached in
+`PDFSTUDIO_FONT_CACHE_DIR`). All CJK text uses that face, so Japanese and Korean text shows Simplified Chinese glyph
+shapes for shared ideographs. Per-language CJK faces can be added later if needed.
+
+## D12. Request fields beyond the spec (Done)
+- `page_size: custom` needs dimensions the spec does not name: `width_mm` and `height_mm` (10 to 5000 mm).
+- `orientation` is accepted by from-text too. Optional extras on from-text: `font_size` (default 11) and `title`
+  (written to document metadata).
+- Fonts are chosen by family name: Noto Sans (default), Noto Serif, Liberation Sans/Serif/Mono. Characters missing from
+  the chosen font fall back to Noto Sans, then Noto Sans CJK, then DejaVu Sans. Characters no font covers are reported
+  in `X-Warnings`.
+
+## D13. Images-to-PDF page sizing (Done)
+`page_size` defaults to `image`: each page matches its image at the image's DPI (72 dpi if the file has none, so
+1 pixel = 1 point). With A4/Letter/Legal, `fit` applies (`fit` letterboxes, `fill` crops, `original` centres at native
+size and warns if cropped) and `orientation` defaults to `auto` (follows the image). `custom` is not offered for images.
+JPEGs are embedded byte-for-byte and EXIF rotation is applied as a page transform. CMYK JPEGs are re-encoded to RGB
+with a warning because CMYK JPEG colour handling differs between viewers.
+
+## D14. HTML and Markdown safety (Done)
+Markdown raw HTML is shown as text, not interpreted. HTML goes through an allowlist: script-like elements are removed
+with their content; unknown tags are unwrapped (text kept); event handlers and non-http(s)/mailto links are dropped.
+Images must be inline `data:` PNG or JPEG; anything else is skipped. Every removal is reported in `X-Warnings`.
+
+## D15. Every PDF is validated at request time (Resolved: Paul, 2026-12-05)
+Before any PDF is returned, the API runs `qpdf --check` (no warnings allowed, 60 s timeout) and renders every page
+with PDFium at low resolution. A failure returns 500 `output_validation_failed` and is logged; a server without qpdf
+returns 500 `validator_unavailable`. The test suite additionally checks that all fonts are embedded, and CI opens samples
+with pdf.js.
+
+## D16. Playwright e2e deferred to M5 (Resolved: Paul agreed, 2026-12-05)
+The spec lists Playwright happy-path tests with screenshot comparison. M1 covers the UI with Vitest component tests;
+Playwright needs browser downloads and baseline images, which fit better with the M5 hardening work.
+
+## D17. Create UI in M1 (Done)
+M1 includes a working Create workspace: blank/text/images modes, drag-and-drop with type and size checks, upload
+progress, error toasts, server warnings and a download link. An in-browser preview arrives with the pdf.js viewer in M4.

@@ -19,6 +19,9 @@ COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY pdfstudio ./pdfstudio
 RUN uv sync --frozen --no-dev
+# Convert Noto Sans CJK to TrueType outlines once at build time (about 30 s).
+ENV PDFSTUDIO_FONT_CACHE_DIR=/opt/pdfstudio/fonts
+RUN python -m pdfstudio.fonts --build-cache
 
 RUN useradd --create-home --uid 10001 pdfstudio
 USER pdfstudio

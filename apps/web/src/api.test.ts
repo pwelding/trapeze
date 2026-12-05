@@ -30,3 +30,12 @@ describe("toApiError", () => {
     expect(err).toMatchObject({ status: 502, code: "http_502", message: "Bad Gateway" });
   });
 });
+
+describe("parseWarnings", async () => {
+  const { parseWarnings } = await import("./api");
+  it("parses the JSON array header and tolerates junk", () => {
+    expect(parseWarnings('["a","b"]')).toEqual(["a", "b"]);
+    expect(parseWarnings(null)).toEqual([]);
+    expect(parseWarnings("not json")).toEqual([]);
+  });
+});

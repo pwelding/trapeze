@@ -6,6 +6,7 @@ from importlib.metadata import PackageNotFoundError, version
 from fastapi import APIRouter
 
 from . import __version__
+from .fonts import available_families
 from .settings import settings
 
 router = APIRouter()
@@ -29,6 +30,7 @@ def health() -> dict[str, object]:
             "libraries": {name: _lib_version(name) for name in _LIBS},
             # LibreOffice is only needed for office conversion; absent outside the container.
             "office_converter": shutil.which(settings.soffice_path) is not None,
+            "fonts": available_families(),
         },
         "limits": {
             "max_upload_mb": settings.max_upload_mb,

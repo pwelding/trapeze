@@ -3,7 +3,8 @@
 A web app for creating, converting and editing PDFs, built only on open standards and permissively licensed components.
 `spec.yaml` is the source of truth; `CLAUDE.md` holds the working rules; `DECISIONS.md` records open questions.
 
-**Status:** milestone M0 (scaffold). No PDF features yet.
+**Status:** M1 done: creating PDFs from blank pages, text/Markdown/HTML and images. Conversion (M2) and editing
+(M3, M4) are not built yet.
 
 ## Layout
 
@@ -37,14 +38,37 @@ cd apps/web && npm run dev                                   # :5173, proxies /a
 |---|---|
 | `make lint` | ruff + mypy (API), ESLint + tsc (web), banned-name check, license file up to date |
 | `make test` | pytest (API), Vitest (web), tooling tests |
+| `make validate-pdfjs` | Generate sample PDFs and open each with pdf.js; any warning fails |
 | `make licenses` | Regenerate `THIRD_PARTY_LICENSES.md`; fails on a policy violation |
 
 CI (`.github/workflows/ci.yml`) runs all of the above and also builds the images and checks health through the web proxy.
 
+## API (so far)
+
+Base path `/api/v1`. Errors are JSON `{"error": {"code", "message", "details?"}}`. PDF responses carry an
+`X-Warnings` header (JSON array) when something was changed or skipped.
+
+| Endpoint | Body |
+|---|---|
+| `GET /health` | |
+| `POST /pdf/create/blank` | JSON `{page_size: A4\|Letter\|Legal\|custom, width_mm?, height_mm?, orientation, pages: 1-500}` |
+| `POST /pdf/create/from-text` | JSON `{format: plain\|markdown\|html, content, font?, font_size?, margins_mm?, title?, page_size, ...}` |
+| `POST /pdf/create/from-images` | multipart `files` (JPEG/PNG/TIFF, repeatable), `fit`, `page_size` (`image` or a named size), `orientation` |
+
+Interactive docs: `/api/v1/docs`.
+
+### Known limits
+- Text layout is left-to-right only; complex scripts (Arabic, Indic shaping) are not shaped in phase 1.
+- CJK text uses Simplified Chinese glyph forms for all Han characters (DECISIONS.md D11).
+- HTML is a small safe subset; no CSS, no remote images (D14).
+
 ## Configuration
 
 API settings come from `PDFSTUDIO_*` environment variables: `MAX_UPLOAD_MB` (50), `MAX_PAGES` (500),
-`CONVERT_TIMEOUT_S` (60), `SOFFICE_PATH` (`soffice`), `CORS_ORIGINS`.
+`MAX_IMAGE_PIXELS` (150M), `CONVERT_TIMEOUT_S` (60), `SOFFICE_PATH` (`soffice`), `CORS_ORIGINS`,
+`FONT_DIRS`, `FONT_CACHE_DIR`.
+
+Tests need `qpdf` and the fonts on the host: `apt-get install qpdf fonts-noto-core fonts-noto-cjk fonts-liberation2 fonts-dejavu-core`.
 
 ## Licensing
 
