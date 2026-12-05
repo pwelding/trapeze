@@ -2,17 +2,16 @@
 
 Each entry: what was unclear, what was done, and whether it needs an answer. **Open** items need sign-off.
 
-## D1. Banned-name check exempts spec.yaml and CLAUDE.md (Open)
+## D1. Banned-name check exempts spec.yaml and CLAUDE.md (Resolved: approved by Paul, 2026-12-05)
 The rule bans three vendor words everywhere in the repo, but `spec.yaml` and `CLAUDE.md` must name them to state the rule.
 `scripts/check_names.py` stores the words ROT13-encoded and exempts only those two files.
-**Question:** keep the exemption, or move both files out of the repo (or reword them) so the check has no exceptions?
 
 ## D2. Dependency names count as "package names" (Done)
 `@testing-library/jest-dom` pulls in a dev dependency whose npm scope is one of the banned words, which would put it in
 `package-lock.json` and `THIRD_PARTY_LICENSES.md`. It was removed; tests use plain Vitest assertions instead.
 The name check scans every tracked file, lockfiles included, so a future dependency like this fails CI.
 
-## D3. Permissive licenses outside the spec's allow list (Open)
+## D3. Permissive licenses outside the spec's allow list (Resolved: approved by Paul, 2026-12-05)
 Required components use licenses that are permissive but not on `constraints.license_policy.allowed`:
 
 | Component | License | Why it is needed |
@@ -24,9 +23,9 @@ Required components use licenses that are permissive but not on `constraints.lic
 | CPython | Python-2.0 | runtime |
 | Several dev-only npm packages | BlueOak-1.0.0, CC0-1.0, Python-2.0, CC-BY-4.0 | build and lint tooling only |
 
-They are tracked in `scripts/license_policy.json` under `allowed_pending_review` and marked **pending** in the
-generated file. Runtime licenses outside both lists fail CI; dev-only ones fail only if forbidden.
-**Question:** approve these into the allow list?
+All of these are now in `allowed` in `scripts/license_policy.json`. Other permissive licenses that may appear later
+(HPND, 0BSD, Unlicense, Zlib) sit in `allowed_pending_review` and show as **pending**; any runtime license outside both
+lists fails CI, while dev-only ones fail only if forbidden.
 
 ## D4. LGPL treated as forbidden in all forms (Done, revisit if needed)
 The spec forbids "LGPL-static-link". The policy forbids all LGPL for Python and npm dependencies, since nothing in phase 1
@@ -56,6 +55,5 @@ The sandbox where M0 was built cannot reach Debian mirrors from inside `docker b
 job builds both images, starts them and checks `/api/v1/health` through nginx; the first CI run (or `make up` locally)
 is the real check.
 
-## D10. Repository (Open)
-The project points at `pwelding/trapreze`, which exists but is empty, and Claude's GitHub access cannot push to it.
-`pwelding/trapeze` was not reachable. **Question:** which repository, and should Claude push M0 there?
+## D10. Repository (Resolved)
+Home is `github.com/pwelding/trapeze`; Paul approved pushing M0 to `main` on 2026-12-05.

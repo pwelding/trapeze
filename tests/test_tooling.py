@@ -30,7 +30,8 @@ check_names = _load("check_names")
         ("MPL-2.0", "allowed"),
         ("Apache-2.0 OR BSD-2-Clause", "allowed"),
         ("BSD-3-Clause AND Apache-2.0", "allowed"),
-        ("PSF-2.0", "pending"),
+        ("PSF-2.0", "allowed"),
+        ("0BSD", "pending"),
         ("GPL-3.0-only", "forbidden"),
         ("AGPL-3.0", "forbidden"),
         ("GPL-2.0 OR MIT", "allowed"),  # dual-licensed: we take the permissive option

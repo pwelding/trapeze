@@ -23,7 +23,7 @@ sign-off (see DECISIONS.md); **review** = dev-only license outside both lists.
 | Python | opentelemetry-api | 1.46.1 | Apache-2.0 | allowed |  |
 | Python | packaging | 26.4 | Apache-2.0 OR BSD-2-Clause | allowed |  |
 | Python | pikepdf | 10.18.4 | MPL-2.0 | allowed |  |
-| Python | pillow | 13.0.0 | MIT-CMU | pending |  |
+| Python | pillow | 13.0.0 | MIT-CMU | allowed |  |
 | Python | pydantic | 2.14.4 | MIT | allowed |  |
 | Python | pydantic-core | 2.50.5 | MIT | allowed |  |
 | Python | pydantic-settings | 2.16.4 | MIT | allowed |  |
@@ -33,19 +33,19 @@ sign-off (see DECISIONS.md); **review** = dev-only license outside both lists.
 | Python | pyyaml | 6.0.4 | MIT | allowed |  |
 | Python | reportlab | 5.1.3 | BSD-3-Clause | allowed | Metadata says 'BSD license (see license.txt)'; the open-source edition ships a 3-clause BSD license text. |
 | Python | starlette | 1.10.0 | BSD-3-Clause | allowed |  |
-| Python | typing-extensions | 4.16.0 | PSF-2.0 | pending |  |
+| Python | typing-extensions | 4.16.0 | PSF-2.0 | allowed |  |
 | Python | typing-inspection | 0.4.5 | MIT | allowed |  |
 | Python | uvicorn | 0.55.0 | BSD-3-Clause | allowed |  |
 | Python | uvloop | 0.23.0 | MIT | allowed |  |
 | Python | watchfiles | 1.3.0 | MIT | allowed |  |
 | Python | websockets | 17.4 | BSD-3-Clause | allowed |  |
-| System | CPython | Debian/base image | Python-2.0 | pending | API runtime (python:3.12-slim base image) |
-| System | DejaVu fonts | Debian/base image | Bitstream-Vera | pending | Fallback fonts (Debian fonts-dejavu-core) |
-| System | Liberation fonts | Debian/base image | OFL-1.1 | pending | Metric-compatible fallback fonts (Debian fonts-liberation2) |
+| System | CPython | Debian/base image | Python-2.0 | allowed | API runtime (python:3.12-slim base image) |
+| System | DejaVu fonts | Debian/base image | Bitstream-Vera | allowed | Fallback fonts (Debian fonts-dejavu-core) |
+| System | Liberation fonts | Debian/base image | OFL-1.1 | allowed | Metric-compatible fallback fonts (Debian fonts-liberation2) |
 | System | LibreOffice | Debian/base image | MPL-2.0 | allowed | Office-to-PDF conversion, run as an unmodified external process (Debian package) |
 | System | nginx | Debian/base image | BSD-2-Clause | allowed | Serves the built web app and proxies /api (nginx:1.29-alpine image) |
 | System | Node.js | Debian/base image | MIT | allowed | Web build and dev server (node:22-slim base image) |
-| System | Noto fonts | Debian/base image | OFL-1.1 | pending | Default open fonts, including CJK (Debian fonts-noto-core, fonts-noto-cjk) |
+| System | Noto fonts | Debian/base image | OFL-1.1 | allowed | Default open fonts, including CJK (Debian fonts-noto-core, fonts-noto-cjk) |
 | System | qpdf | Debian/base image | Apache-2.0 | allowed | qpdf --check validation of generated PDFs (Debian package) |
 | npm | react | 19.3.1 | MIT | allowed |  |
 | npm | react-dom | 19.3.1 | MIT | allowed |  |
@@ -100,7 +100,7 @@ sign-off (see DECISIONS.md); **review** = dev-only license outside both lists.
 | npm | @humanfs/types | 0.15.0 | Apache-2.0 | allowed |  |
 | npm | @humanwhocodes/module-importer | 1.0.1 | Apache-2.0 | allowed |  |
 | npm | @humanwhocodes/retry | 0.4.3 | Apache-2.0 | allowed |  |
-| npm | @isaacs/nonrecursive-glob-match | 1.1.0 | BlueOak-1.0.0 | pending |  |
+| npm | @isaacs/nonrecursive-glob-match | 1.1.0 | BlueOak-1.0.0 | allowed |  |
 | npm | @jridgewell/gen-mapping | 0.3.13 | MIT | allowed |  |
 | npm | @jridgewell/remapping | 2.3.5 | MIT | allowed |  |
 | npm | @jridgewell/resolve-uri | 3.1.3 | MIT | allowed |  |
@@ -154,7 +154,7 @@ sign-off (see DECISIONS.md); **review** = dev-only license outside both lists.
 | npm | ansi-regex | 5.0.1 | MIT | allowed |  |
 | npm | ansi-styles | 4.3.0 | MIT | allowed |  |
 | npm | ansi-styles | 5.2.0 | MIT | allowed |  |
-| npm | argparse | 2.0.1 | Python-2.0 | pending |  |
+| npm | argparse | 2.0.1 | Python-2.0 | allowed |  |
 | npm | aria-query | 5.3.0 | Apache-2.0 | allowed |  |
 | npm | aria-query | 5.3.2 | Apache-2.0 | allowed |  |
 | npm | array-buffer-byte-length | 1.0.2 | MIT | allowed |  |
@@ -180,7 +180,7 @@ sign-off (see DECISIONS.md); **review** = dev-only license outside both lists.
 | npm | call-bind-apply-helpers | 1.0.2 | MIT | allowed |  |
 | npm | call-bound | 1.0.4 | MIT | allowed |  |
 | npm | callsites | 3.1.0 | MIT | allowed |  |
-| npm | caniuse-lite | 1.0.30001830 | CC-BY-4.0 | review |  |
+| npm | caniuse-lite | 1.0.30001830 | CC-BY-4.0 | allowed |  |
 | npm | chai | 6.3.0 | MIT | allowed |  |
 | npm | chalk | 4.1.2 | MIT | allowed |  |
 | npm | color-convert | 2.0.1 | MIT | allowed |  |
@@ -310,7 +310,7 @@ sign-off (see DECISIONS.md); **review** = dev-only license outside both lists.
 | npm | json5 | 2.2.3 | MIT | allowed |  |
 | npm | jsx-ast-utils | 3.3.5 | MIT | allowed |  |
 | npm | keyv | 4.5.4 | MIT | allowed |  |
-| npm | language-subtag-registry | 0.3.23 | CC0-1.0 | pending |  |
+| npm | language-subtag-registry | 0.3.23 | CC0-1.0 | allowed |  |
 | npm | language-tags | 1.0.9 | MIT | allowed |  |
 | npm | levn | 0.4.1 | MIT | allowed |  |
 | npm | lightningcss | 1.33.0 | MPL-2.0 | allowed |  |
@@ -327,12 +327,12 @@ sign-off (see DECISIONS.md); **review** = dev-only license outside both lists.
 | npm | lightningcss-win32-x64-msvc | 1.33.0 | MPL-2.0 | allowed |  |
 | npm | locate-path | 6.0.0 | MIT | allowed |  |
 | npm | lodash.merge | 4.6.2 | MIT | allowed |  |
-| npm | lru-cache | 11.5.4 | BlueOak-1.0.0 | pending |  |
+| npm | lru-cache | 11.5.4 | BlueOak-1.0.0 | allowed |  |
 | npm | lru-cache | 5.1.1 | ISC | allowed |  |
 | npm | lz-string | 1.5.0 | MIT | allowed |  |
 | npm | magic-string | 1.4.5 | MIT | allowed |  |
 | npm | math-intrinsics | 1.1.0 | MIT | allowed |  |
-| npm | minimatch | 11.0.10 | BlueOak-1.0.0 | pending |  |
+| npm | minimatch | 11.0.10 | BlueOak-1.0.0 | allowed |  |
 | npm | minimatch | 3.1.5 | ISC | allowed |  |
 | npm | ms | 2.1.3 | MIT | allowed |  |
 | npm | nanoid | 3.3.20 | MIT | allowed |  |
