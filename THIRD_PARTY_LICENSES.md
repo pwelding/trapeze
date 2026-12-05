@@ -63,7 +63,7 @@ sign-off (see DECISIONS.md); **review** = dev-only license outside both lists.
 | Ecosystem | Package | Version | License | Status | Notes |
 |---|---|---|---|---|---|
 | Python | ast-serialize | 0.13.1 | MIT | allowed |  |
-| Python | cffi | 2.1.1 | MIT-0 | review |  |
+| Python | cffi | 2.1.1 | MIT-0 | allowed |  |
 | Python | cryptography | 51.0.1 | Apache-2.0 OR BSD-3-Clause | allowed |  |
 | Python | et-xmlfile | 2.0.0 | MIT | allowed |  |
 | Python | httpcore2 | 2.18.0 | BSD-3-Clause | allowed |  |

@@ -142,7 +142,6 @@ Page counts match exactly on the fixture set (tests require exact equality). Kno
 are substituted; complex Word features (SmartArt, some charts, form controls) may render differently; Excel prints by
 sheet using each sheet's print settings; embedded video and audio are dropped.
 
-## D23. Dev-only license under review (Open, low priority)
+## D23. MIT-0 allowed (Resolved: approved by Paul, 2026-12-05)
 `cffi` (MIT-0, a permissive MIT variant) arrives as a dev-only dependency of `msoffcrypto-tool`, which the fixture
-generator uses to make the password-protected fixture. It shows as **review** in THIRD_PARTY_LICENSES.md and does not
-ship. **Question:** add MIT-0 to the allow list?
+generator uses to make the password-protected fixture. It does not ship. MIT-0 is now on the allow list.
