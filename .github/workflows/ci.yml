@@ -16,10 +16,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
-      - name: System packages (qpdf for validation, open fonts)
+      - name: System packages (qpdf for validation, open fonts, LibreOffice)
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qpdf fonts-noto-core fonts-noto-cjk fonts-liberation2 fonts-dejavu-core
+          sudo apt-get install -y --no-install-recommends qpdf fonts-noto-core fonts-noto-cjk fonts-liberation2 fonts-dejavu-core \
+            fonts-crosextra-carlito fonts-crosextra-caladea libreoffice-core libreoffice-writer libreoffice-calc libreoffice-impress
       - uses: actions/cache@v4
         with:
           path: .font-cache
@@ -70,5 +71,12 @@ jobs:
       - run: docker compose build
       - run: docker compose up -d --wait
       - run: curl --fail --silent http://localhost:8080/api/v1/health
+      - name: Convert a document inside the container (LibreOffice, isolated network)
+        run: |
+          curl --fail --silent --show-error -o out.pdf -D headers.txt \
+            -F file=@tests/fixtures/office/tables-images.docx \
+            http://localhost:8080/api/v1/pdf/convert/office
+          head -c 5 out.pdf | grep -q '%PDF-'
+          cat headers.txt
       - if: always()
         run: docker compose logs && docker compose down

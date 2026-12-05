@@ -15,6 +15,11 @@
     "use": "Default open fonts, including CJK (Debian fonts-noto-core, fonts-noto-cjk)"
   },
   {
+    "name": "Carlito and Caladea fonts",
+    "license": "OFL-1.1",
+    "use": "Metric-compatible substitutes for common office fonts (Debian fonts-crosextra-*)"
+  },
+  {
     "name": "Liberation fonts",
     "license": "OFL-1.1",
     "use": "Metric-compatible fallback fonts (Debian fonts-liberation2)"

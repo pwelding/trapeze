@@ -101,3 +101,47 @@ Playwright needs browser downloads and baseline images, which fit better with th
 ## D17. Create UI in M1 (Done)
 M1 includes a working Create workspace: blank/text/images modes, drag-and-drop with type and size checks, upload
 progress, error toasts, server warnings and a download link. An in-browser preview arrives with the pdf.js viewer in M4.
+
+---
+
+# M2: Office to PDF
+
+## D18. Long conversions become polled jobs (Done)
+`POST /pdf/convert/office` waits up to 30 s (`PDFSTUDIO_SYNC_JOB_LIMIT_S`). If the conversion is still running it returns
+202 `{job_id, status, status_url}`. `GET /jobs/{id}` reports `queued|running|done|failed` (with `result_url` or `error`),
+and `GET /jobs/{id}/result` returns the PDF once, then forgets it. Jobs are held in memory, so the API runs as a single
+process; finished jobs expire after 15 minutes. At most 2 conversions run at once (`MAX_CONCURRENT_CONVERSIONS`); the
+rest queue.
+
+## D19. Error codes for bad input (Done)
+All 4xx with the spec envelope: 415 `unsupported_media_type` (content is not a supported type, or does not match the
+file extension), 422 `corrupt_file`, `password_protected`, `unsafe_file` (zip-bomb limits), `conversion_failed`,
+`conversion_timeout` (60 s, whole process tree killed), `too_many_pages`. A timeout is treated as a client fault (the
+document is too heavy) rather than a 5xx. Plain-text files must be UTF-8.
+
+## D20. Isolation model (Done, with one caveat)
+Each conversion gets its own temp dir and LibreOffice profile, a minimal environment, no shell, and its own process
+group. The profile sets macro security to Very High with macros disabled, never updates links or fields, blocks
+untrusted referer links, and turns off update checks. In Docker the API sits on an internal network with no route
+out, which is what guarantees "no network" (LibreOffice has no reliable switch for it).
+
+**Caveat:** the macro test uses a document whose OnLoad event runs a Basic macro, and checks the macro never runs.
+In this LibreOffice version headless conversion does not fire document events at all, even with macros forced on, so
+the test is a regression guard rather than proof that the profile settings alone would stop it. The link test is the
+same: a section linked to a local file and an image linked to a local HTTP server are never fetched.
+
+## D21. Missing-font reporting (Done)
+Before converting, the API reads which font families the document actually uses (DOCX runs/styles/theme, XLSX styles,
+PPTX slides/theme, ODF style references, RTF font table entries referenced in the body) by pattern-matching the raw
+XML, never parsing it with entity expansion. Families not installed are reported in `X-Warnings` with the replacement
+(LibreOffice's metric-compatible substitutes first: Calibri→Carlito, Cambria→Caladea, Arial→Liberation Sans, and so on;
+otherwise fontconfig's choice). `.doc` and `.txt` are not inspected. The image adds Carlito and Caladea (OFL-1.1).
+
+## D22. Fidelity limits (documented in README)
+Page counts match exactly on the fixture set (tests require exact equality). Known limits: layout can shift when fonts
+are substituted; complex Word features (SmartArt, some charts, form controls) may render differently; Excel prints by
+sheet using each sheet's print settings; embedded video and audio are dropped.
+
+## D23. MIT-0 allowed (Resolved: approved by Paul, 2026-12-05)
+`cffi` (MIT-0, a permissive MIT variant) arrives as a dev-only dependency of `msoffcrypto-tool`, which the fixture
+generator uses to make the password-protected fixture. It does not ship. MIT-0 is now on the allow list.

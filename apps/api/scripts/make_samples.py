@@ -4,11 +4,15 @@ from __future__ import annotations
 
 import base64
 import io
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 from PIL import Image
 
+from pdfstudio.convert.detect import detect
+from pdfstudio.convert.pipeline import run_conversion
 from pdfstudio.create.blank import BlankRequest, create_blank
 from pdfstudio.create.images import create_from_images
 from pdfstudio.create.text import TextRequest, create_from_text
@@ -48,6 +52,13 @@ def main(out: Path) -> None:
     for f in work.iterdir():
         f.unlink()
     work.rmdir()
+    fixtures = Path(__file__).resolve().parents[3] / "tests" / "fixtures" / "office"
+    for name in ("tables-images.docx", "budget.xlsx", "slides.pptx"):
+        job = Path(tempfile.mkdtemp(prefix="pdfstudio-job-"))
+        src = job / f"input.{name.rsplit('.', 1)[1]}"
+        shutil.copy(fixtures / name, src)
+        result = run_conversion(job, src, detect(src, name))
+        (out / f"office-{name.replace('.', '-')}.pdf").write_bytes(result.data)
     print(f"wrote samples to {out}")
 
 

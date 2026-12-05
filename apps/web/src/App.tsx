@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { fetchHealth, type HealthReport } from "./api";
+import { ConvertWorkspace } from "./convert/ConvertWorkspace";
 import { CreateWorkspace } from "./create/CreateWorkspace";
 import { ToastProvider } from "./Toasts";
 import { WORKSPACES, type WorkspaceId } from "./workspaces";
@@ -73,6 +74,8 @@ export function App() {
         <p>{current.blurb}</p>
         {current.id === "create" ? (
           <CreateWorkspace />
+        ) : current.id === "convert" ? (
+          <ConvertWorkspace />
         ) : (
           <p className="muted">This workspace arrives in a later milestone.</p>
         )}
