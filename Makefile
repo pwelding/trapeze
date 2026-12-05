@@ -4,7 +4,7 @@ WEB := apps/web
 UV_RUN := uv run --project $(API)
 
 .PHONY: install install-api install-web lint lint-api lint-web test test-api test-web test-tooling \
-        licenses licenses-check names check up down build
+        licenses licenses-check names check up down build validate-pdfjs
 
 install: install-api install-web
 
@@ -54,3 +54,9 @@ up:
 
 down:
 	docker compose down
+
+# Generate one PDF per creation path and open each with pdf.js; any pdf.js warning fails.
+validate-pdfjs:
+	rm -rf .pdf-samples
+	$(UV_RUN) python $(API)/scripts/make_samples.py .pdf-samples
+	node $(WEB)/scripts/pdfjs-check.mjs .pdf-samples

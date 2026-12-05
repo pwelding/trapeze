@@ -4,9 +4,11 @@ from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import __version__
+from .create.router import router as create_router
 from .errors import install_error_handlers
 from .health import router as health_router
 from .settings import settings
+from .uploads import BodySizeLimitMiddleware
 
 API_BASE = "/api/v1"
 
@@ -27,8 +29,10 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
         expose_headers=["X-Warnings"],
     )
+    app.add_middleware(BodySizeLimitMiddleware)
     api = APIRouter(prefix=API_BASE)
     api.include_router(health_router)
+    api.include_router(create_router)
     app.include_router(api)
     return app
 

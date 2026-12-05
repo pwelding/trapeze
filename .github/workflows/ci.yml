@@ -11,12 +11,30 @@ permissions:
 jobs:
   api:
     runs-on: ubuntu-latest
+    env:
+      PDFSTUDIO_FONT_CACHE_DIR: ${{ github.workspace }}/.font-cache
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
+      - name: System packages (qpdf for validation, open fonts)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qpdf fonts-noto-core fonts-noto-cjk fonts-liberation2 fonts-dejavu-core
+      - uses: actions/cache@v4
+        with:
+          path: .font-cache
+          key: font-cache-${{ runner.os }}-${{ hashFiles('apps/api/pdfstudio/fonts.py') }}
       - run: make install-api
       - run: make lint-api
       - run: make test-api
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: make install-web
+      - name: Open generated sample PDFs with pdf.js (no warnings allowed)
+        run: make validate-pdfjs
 
   web:
     runs-on: ubuntu-latest

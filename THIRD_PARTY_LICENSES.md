@@ -16,10 +16,13 @@ sign-off (see DECISIONS.md); **review** = dev-only license outside both lists.
 | Python | charset-normalizer | 3.5.3 | MIT | allowed |  |
 | Python | click | 8.5.1 | BSD-3-Clause | allowed |  |
 | Python | fastapi | 0.165.2 | MIT | allowed |  |
+| Python | fonttools | 4.69.1 | MIT | allowed |  |
 | Python | h11 | 0.16.0 | MIT | allowed |  |
 | Python | httptools | 0.9.0 | MIT | allowed |  |
 | Python | idna | 3.21 | BSD-3-Clause | allowed |  |
 | Python | lxml | 6.2.1 | BSD-3-Clause | allowed |  |
+| Python | markdown-it-py | 4.3.0 | MIT | allowed | from classifier |
+| Python | mdurl | 0.1.2 | MIT | allowed | from classifier |
 | Python | opentelemetry-api | 1.46.1 | Apache-2.0 | allowed |  |
 | Python | packaging | 26.4 | Apache-2.0 OR BSD-2-Clause | allowed |  |
 | Python | pikepdf | 10.18.4 | MPL-2.0 | allowed |  |
@@ -47,6 +50,8 @@ sign-off (see DECISIONS.md); **review** = dev-only license outside both lists.
 | System | Node.js | Debian/base image | MIT | allowed | Web build and dev server (node:22-slim base image) |
 | System | Noto fonts | Debian/base image | OFL-1.1 | allowed | Default open fonts, including CJK (Debian fonts-noto-core, fonts-noto-cjk) |
 | System | qpdf | Debian/base image | Apache-2.0 | allowed | qpdf --check validation of generated PDFs (Debian package) |
+| npm | @napi-rs/canvas | 1.2.1 | MIT | allowed |  |
+| npm | pdfjs-dist | 6.5.438 | Apache-2.0 | allowed |  |
 | npm | react | 19.3.1 | MIT | allowed |  |
 | npm | react-dom | 19.3.1 | MIT | allowed |  |
 | npm | scheduler | 0.28.0 | MIT | allowed |  |
@@ -106,6 +111,17 @@ sign-off (see DECISIONS.md); **review** = dev-only license outside both lists.
 | npm | @jridgewell/resolve-uri | 3.1.3 | MIT | allowed |  |
 | npm | @jridgewell/sourcemap-codec | 1.6.0 | MIT | allowed |  |
 | npm | @jridgewell/trace-mapping | 0.3.31 | MIT | allowed |  |
+| npm | @napi-rs/canvas-android-arm64 | 1.2.1 | MIT | allowed |  |
+| npm | @napi-rs/canvas-darwin-arm64 | 1.2.1 | MIT | allowed |  |
+| npm | @napi-rs/canvas-darwin-x64 | 1.2.1 | MIT | allowed |  |
+| npm | @napi-rs/canvas-linux-arm-gnueabihf | 1.2.1 | MIT | allowed |  |
+| npm | @napi-rs/canvas-linux-arm64-gnu | 1.2.1 | MIT | allowed |  |
+| npm | @napi-rs/canvas-linux-arm64-musl | 1.2.1 | MIT | allowed |  |
+| npm | @napi-rs/canvas-linux-riscv64-gnu | 1.2.1 | MIT | allowed |  |
+| npm | @napi-rs/canvas-linux-x64-gnu | 1.2.1 | MIT | allowed |  |
+| npm | @napi-rs/canvas-linux-x64-musl | 1.2.1 | MIT | allowed |  |
+| npm | @napi-rs/canvas-win32-arm64-msvc | 1.2.1 | MIT | allowed |  |
+| npm | @napi-rs/canvas-win32-x64-msvc | 1.2.1 | MIT | allowed |  |
 | npm | @oxc-project/types | 0.160.0 | MIT | allowed |  |
 | npm | @rolldown/binding-android-arm-eabi | 1.3.4 | MIT | allowed |  |
 | npm | @rolldown/binding-android-arm64 | 1.3.4 | MIT | allowed |  |

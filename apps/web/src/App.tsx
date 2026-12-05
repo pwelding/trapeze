@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { fetchHealth, type HealthReport } from "./api";
+import { CreateWorkspace } from "./create/CreateWorkspace";
+import { ToastProvider } from "./Toasts";
 import { WORKSPACES, type WorkspaceId } from "./workspaces";
 
 type Health = { state: "loading" } | { state: "ok"; report: HealthReport } | { state: "down" };
@@ -32,6 +34,7 @@ export function App() {
   const current = WORKSPACES.find((w) => w.id === active) ?? WORKSPACES[0];
 
   return (
+    <ToastProvider>
     <div className="shell">
       <header className="topbar">
         <span className="brand">PDF Studio</span>
@@ -68,8 +71,13 @@ export function App() {
       >
         <h1>{current.label}</h1>
         <p>{current.blurb}</p>
-        <p className="muted">This workspace arrives in a later milestone.</p>
+        {current.id === "create" ? (
+          <CreateWorkspace />
+        ) : (
+          <p className="muted">This workspace arrives in a later milestone.</p>
+        )}
       </main>
     </div>
+    </ToastProvider>
   );
 }
