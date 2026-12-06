@@ -222,8 +222,8 @@ kept separate from the M0 to M5 milestones and numbered W1+ to avoid clashing wi
   tooling uses). No Node.js is needed on the Windows machine.
 - The Office JavaScript API (`office.js`) is loaded at runtime from Microsoft's CDN, which Microsoft requires for
   add-ins. It is part of the Word platform, like Word itself: not bundled, redistributed or listed as a dependency.
-  Only `@types/office-js` (MIT, dev-only) is installed. **Open: Paul to confirm this is acceptable under the license
-  policy.**
+  Only `@types/office-js` (MIT, dev-only) is installed. **Resolved: Paul approved this, 2026-12-06.** Recorded under
+  `platform_runtime_exceptions` in `scripts/license_policy.json`.
 - Saving the PDF uses a normal download link inside the panel. Word on Windows runs panels in Edge WebView2, which
   supports downloads, but this could not be tested from the build environment. **Open: confirm on Paul's machine.**
 - Not in v1: Word on the web or Mac, and installing on other people's machines (that needs a
