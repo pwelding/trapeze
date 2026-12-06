@@ -36,8 +36,13 @@ Build sandbox (4 CPUs, LibreOffice 24.2 on Ubuntu, API run directly with uvicorn
 
 After both runs: no `pdfstudio-job-*` directories left and no `soffice` processes running.
 
-CI (GitHub-hosted runner, the Docker images, through nginx): see the `load-test.json` artifact of each run; the run
-for this milestone's pull request is summarised in the PR description.
+CI (GitHub-hosted runner, the Docker images with LibreOffice 7.4 from Debian 12, through nginx), 2026-12-06:
+
+| Requests | Clients | Failed | Wall time | Throughput | p50 | p95 | Max | 503 retries |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 40 | 12 | 0 | 20.4 s | 118 / min | 6.0 s | 6.1 s | 6.3 s | 0 |
+
+Every CI run repeats this and keeps `load-test.json` in the `hardening-reports` artifact.
 
 ## Reading the numbers
 
