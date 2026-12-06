@@ -68,5 +68,8 @@
   "_lgpl_note": "LGPL is listed as forbidden in all forms here because the spec forbids LGPL-static-link and nothing in phase 1 needs dynamic LGPL either. Revisit if a dependency requires it.",
   "system_exceptions": {
     "libpoppler126": "Debian dependency of libreoffice-core (GPL). Used only by LibreOffice's PDF import, which PDF Studio never calls; unmodified, in a separate process. Kept as a documented exception by Paul, 2026-12-06 (DECISIONS D42)."
+  },
+  "platform_runtime_exceptions": {
+    "office.js": "Office JavaScript API, loaded by the Word add-in at runtime from Microsoft's CDN (appsforoffice.microsoft.com), as Microsoft requires for Office add-ins. Not bundled, redistributed or installed as a package; only @types/office-js (MIT) is. Approved by Paul, 2026-12-06 (DECISIONS W1)."
   }
 }
