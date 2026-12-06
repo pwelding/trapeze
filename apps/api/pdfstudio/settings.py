@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     sync_job_limit_s: int = 30
     max_concurrent_conversions: int = 2
     job_ttl_s: int = 900
+    # PDFs handed to the editor (POST /documents), e.g. from the Word add-in.
+    handoff_ttl_s: int = 3600
+    max_handoff_documents: int = 50
     # Office files are zip containers; refuse obvious zip bombs before LibreOffice sees them.
     max_zip_entries: int = 10_000
     max_zip_uncompressed_mb: int = 1024

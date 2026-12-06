@@ -3,8 +3,8 @@
 A web app for creating, converting and editing PDFs, built only on open standards and permissively licensed components.
 `spec.yaml` is the source of truth; `CLAUDE.md` holds the working rules; `DECISIONS.md` records open questions.
 
-**Status:** M1 and M2 done: creating PDFs (blank, text/Markdown/HTML, images) and converting office documents.
-Editing (M3, M4) is not built yet.
+**Status:** M1 to M4 done: creating PDFs (blank, text/Markdown/HTML, images), converting office documents, and
+editing PDFs (edit API and the editor). M5 (hardening) is next.
 
 ## Layout
 
@@ -12,8 +12,8 @@ Editing (M3, M4) is not built yet.
 apps/api/            FastAPI service (Python 3.12, uv)
   pdfstudio/create/  M1
   pdfstudio/convert/ M2
-  pdfstudio/edit/    M3
-apps/web/            React + Vite + TypeScript UI
+  pdfstudio/edit/    M3 (edit engine)
+apps/web/            React + Vite + TypeScript UI (src/edit/ is the M4 editor)
 apps/word-addin/     Word task pane add-in (TypeScript, Office.js); see "Use in Word"
 tests/               repo-level tests (tooling); fixtures/ for M1+ sample files
 scripts/             license generator, license policy, banned-name check, word-addin/ install scripts
@@ -84,6 +84,7 @@ Base path `/api/v1`. Errors are JSON `{"error": {"code", "message", "details?"}}
 | `POST /pdf/edit/inspect` | multipart `file`, `password?`. JSON: pages (size, rotation, text runs with id/bbox/font/size, images, other objects, annotations), form fields, encryption, metadata, bookmark count |
 | `POST /pdf/edit/apply` | multipart `file`, `operations` (JSON array), `attachments?` (repeatable), `password?`. The edited PDF, or a ZIP when the last operation is `split` |
 | `POST /pdf/edit/render` | multipart `file`, `page` (1-based), `scale` (0.1 to 4), `password?`. PNG |
+| `POST /documents` / `GET /documents/{id}` | Hand a PDF to the editor: returns `{id, url, edit_path: "/edit?doc=<id>", expires_in_s}`; the PDF can be fetched until it expires (1 hour) |
 
 #### Edit operations
 
@@ -112,6 +113,25 @@ points from the bottom-left of the page. Object ids come from inspect (`p{page}-
 
 Interactive docs: `/api/v1/docs`.
 
+### Editor (web app)
+
+Open the Edit workspace (or `/edit`), drop a PDF, and edit. Each change is applied by the API and shown at once; Undo
+and Redo step between versions. Left: page organizer (rotate, delete, move, drag to reorder, insert blank or another
+PDF, append, download selected pages, split into a ZIP). Centre: the page, with Select, Text, Image, Box, Oval, Line,
+Marker and Note tools. Right: properties for the selection or tool, document properties and watermark. Download as is,
+or with a password.
+
+| Keys | Action |
+|---|---|
+| Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z or Ctrl+Y | Undo, redo |
+| Ctrl/Cmd + / − / 0 | Zoom in, out, fit width |
+| V T I R O L M N | Select, Text, Image, Box, Oval, Line, Marker, Note |
+| Arrows (Shift for 10 pt), Delete, Escape | Nudge, delete, deselect the selected object |
+| PageUp / PageDown | Previous / next page |
+| In the page list: arrows, Shift+arrows, Alt+arrows, Delete, Ctrl/Cmd+A | Move, extend selection, move pages, delete pages, select all |
+
+`/edit?doc=<id>` opens a document handed over with `POST /api/v1/documents` (used by the Word add-in).
+
 ### Known limits
 - Text layout is left-to-right only; complex scripts (Arabic, Indic shaping) are not shaped in phase 1.
 - CJK text uses Simplified Chinese glyph forms for all Han characters (DECISIONS.md D11).
@@ -120,6 +140,7 @@ Interactive docs: `/api/v1/docs`.
   SmartArt, some charts and form controls may differ from the original; spreadsheets print per sheet using their own
   print settings; embedded audio and video are dropped. Password-protected files are refused. Macros never run.
 - The API keeps conversion jobs in memory, so run it as a single process.
+- The editor keeps up to 30 versions for undo in browser memory; very large files use a lot of it.
 - Editing changes one text run at a time; paragraphs do not reflow. When the original font is not embedded or lacks
   characters of the new text, the new text uses an open font (Liberation Sans, Serif or Mono by the original's name) and
   `X-Warnings` says so. Overlays and deleted objects are **not** secure redaction: removed text may remain elsewhere in
@@ -131,7 +152,8 @@ Interactive docs: `/api/v1/docs`.
 ## Configuration
 
 API settings come from `PDFSTUDIO_*` environment variables: `MAX_UPLOAD_MB` (50), `MAX_PAGES` (500),
-`MAX_IMAGE_PIXELS` (150M), `CONVERT_TIMEOUT_S` (60), `SYNC_JOB_LIMIT_S` (30), `MAX_CONCURRENT_CONVERSIONS` (2), `SOFFICE_PATH` (`soffice`), `CORS_ORIGINS`,
+`MAX_IMAGE_PIXELS` (150M), `CONVERT_TIMEOUT_S` (60), `SYNC_JOB_LIMIT_S` (30), `MAX_CONCURRENT_CONVERSIONS` (2), `HANDOFF_TTL_S` (3600),
+`MAX_HANDOFF_DOCUMENTS` (50), `SOFFICE_PATH` (`soffice`), `CORS_ORIGINS`,
 `FONT_DIRS`, `FONT_CACHE_DIR`.
 
 Tests need `qpdf` and the fonts on the host: `apt-get install qpdf fonts-noto-core fonts-noto-cjk fonts-liberation2 fonts-dejavu-core fonts-crosextra-carlito fonts-crosextra-caladea libreoffice-core libreoffice-writer libreoffice-calc libreoffice-impress`.
