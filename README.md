@@ -14,8 +14,9 @@ apps/api/            FastAPI service (Python 3.12, uv)
   pdfstudio/convert/ M2
   pdfstudio/edit/    M3
 apps/web/            React + Vite + TypeScript UI
+apps/word-addin/     Word task pane add-in (TypeScript, Office.js); see "Use in Word"
 tests/               repo-level tests (tooling); fixtures/ for M1+ sample files
-scripts/             license generator, license policy, banned-name check
+scripts/             license generator, license policy, banned-name check, word-addin/ install scripts
 ```
 
 ## Run
@@ -31,6 +32,29 @@ make install
 cd apps/api && uv run uvicorn pdfstudio.main:app --reload   # :8000
 cd apps/web && npm run dev                                   # :5173, proxies /api to :8000
 ```
+
+## Use in Word (Windows)
+
+A PDF Studio button on Word's Home tab opens a panel that converts the open document to PDF with PDF Studio running
+on your computer. Nothing is uploaded anywhere else. Needs desktop Word (Microsoft 365 or Office 2021+) on Windows,
+Docker Desktop, and Git. It uses the Office converter (M2).
+
+1. Clone the repository, open PowerShell in the folder, and run:
+   ```
+   powershell -ExecutionPolicy Bypass -File scripts\word-addin\install.ps1
+   ```
+   This starts PDF Studio with `docker compose --profile word up`, trusts a certificate that only works for
+   `localhost` (Windows asks you to confirm; choose Yes), and registers the add-in with Word for your user.
+2. Close and reopen Word. Choose **Home > PDF Studio**. If the button is missing, choose **Home > Add-ins >
+   More Add-ins > My Add-ins > Developer Add-ins > PDF Studio**.
+3. In the panel, choose **Convert to PDF**, then **Save**.
+
+PDF Studio must be running in Docker Desktop while you use the panel. To remove the add-in, close Word and run
+`scripts\word-addin\uninstall.ps1`.
+
+If your Word does not offer Developer Add-ins, use a shared folder catalog instead: share a folder holding
+`apps/word-addin/manifest.xml`, add it under **File > Options > Trust Center > Trust Center Settings > Trusted Add-in
+Catalogs**, then pick PDF Studio under **My Add-ins > Shared Folder**.
 
 ## Checks
 

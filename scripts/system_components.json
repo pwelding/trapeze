@@ -43,5 +43,10 @@
     "name": "nginx",
     "license": "BSD-2-Clause",
     "use": "Serves the built web app and proxies /api (nginx:1.29-alpine image)"
+  },
+  {
+    "name": "OpenSSL",
+    "license": "Apache-2.0",
+    "use": "Creates the Word add-in's localhost HTTPS certificate (Alpine package in the add-in image)"
   }
 ]
