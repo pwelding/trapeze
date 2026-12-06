@@ -3,8 +3,10 @@
 A web app for creating, converting and editing PDFs, built only on open standards and permissively licensed components.
 `spec.yaml` is the source of truth; `CLAUDE.md` holds the working rules; `DECISIONS.md` records open questions.
 
-**Status:** M1 to M4 done: creating PDFs (blank, text/Markdown/HTML, images), converting office documents, and
-editing PDFs (edit API and the editor). M5 (hardening) is next.
+**Status:** phase 1 complete (M0 to M5): creating PDFs (blank, text/Markdown/HTML, images), converting office
+documents, editing PDFs (edit API and the editor), a Word add-in, and hardening (security tests, a load-tested
+conversion queue, end-to-end tests, a license audit of the images). See [SECURITY.md](SECURITY.md) before running it
+anywhere other than your own computer.
 
 ## Layout
 
@@ -13,10 +15,11 @@ apps/api/            FastAPI service (Python 3.12, uv)
   pdfstudio/create/  M1
   pdfstudio/convert/ M2
   pdfstudio/edit/    M3 (edit engine)
-apps/web/            React + Vite + TypeScript UI (src/edit/ is the M4 editor)
+apps/web/            React + Vite + TypeScript UI (src/edit/ is the M4 editor, e2e/ the Playwright tests)
 apps/word-addin/     Word task pane add-in (TypeScript, Office.js); see "Use in Word"
 tests/               repo-level tests (tooling); fixtures/ for M1+ sample files
-scripts/             license generator, license policy, banned-name check, word-addin/ install scripts
+scripts/             license generator and policy, image audit, banned-name check, load test, word-addin/ installers
+docs/                load-test results, license audit
 ```
 
 ## Run
@@ -65,13 +68,28 @@ Catalogs**, then pick PDF Studio under **My Add-ins > Shared Folder**.
 | `make test` | pytest (API), Vitest (web), tooling tests |
 | `make validate-pdfjs` | Generate sample PDFs and open each with pdf.js; any warning fails |
 | `make licenses` | Regenerate `THIRD_PARTY_LICENSES.md`; fails on a policy violation |
+| `make e2e` | Playwright end-to-end tests (create, convert, edit, Word panel) with screenshot comparison |
+| `make load-test` | Send 24 conversions from 8 clients to a running app and report timings (`BASE_URL=...`) |
 
-CI (`.github/workflows/ci.yml`) runs all of the above and also builds the images and checks health through the web proxy.
+CI (`.github/workflows/ci.yml`) runs all of the above. Its docker job also builds the images, starts them (with the
+Word panel), checks the security headers, lists every package inside the images against the license policy
+(`scripts/image_audit.py`), runs the load test with real LibreOffice, and runs the end-to-end tests against the
+containers. Reports are kept as the `hardening-reports` artifact.
 
-## API (so far)
+To update screenshot baselines after an intended visual change, delete the file in `apps/web/e2e/__snapshots__/` and
+run `make e2e` once; check the new image before committing it.
 
-Base path `/api/v1`. Errors are JSON `{"error": {"code", "message", "details?"}}`. PDF responses carry an
-`X-Warnings` header (JSON array) when something was changed or skipped.
+## API
+
+Base path `/api/v1`. Interactive reference at `/api/v1/docs` (OpenAPI JSON at `/api/v1/openapi.json`).
+Errors are JSON `{"error": {"code", "message", "details?"}}`. PDF responses carry an `X-Warnings` header (JSON array)
+when something was changed or skipped.
+
+Common error codes: `invalid_request` (422), `payload_too_large` (413), `unsupported_media_type` (415, decided by the
+file's content), `too_many_pages` and `corrupt_file` (422), `password_required` / `invalid_password` / `unsupported_encryption` (422),
+`edit_not_permitted` (403), `stale_object_id` (409),
+`conversion_timeout` and `conversion_failed` (422), `server_busy` (503 with `Retry-After`; too many conversions waiting),
+`internal_error` (500, no details).
 
 | Endpoint | Body |
 |---|---|
@@ -132,14 +150,17 @@ or with a password.
 
 `/edit?doc=<id>` opens a document handed over with `POST /api/v1/documents` (used by the Word add-in).
 
-### Known limits
+### Known limits and fidelity caveats
 - Text layout is left-to-right only; complex scripts (Arabic, Indic shaping) are not shaped in phase 1.
 - CJK text uses Simplified Chinese glyph forms for all Han characters (DECISIONS.md D11).
 - HTML is a small safe subset; no CSS, no remote images (D14).
 - Office conversion uses LibreOffice. Layout can shift where fonts are substituted (reported in `X-Warnings`);
   SmartArt, some charts and form controls may differ from the original; spreadsheets print per sheet using their own
   print settings; embedded audio and video are dropped. Password-protected files are refused. Macros never run.
-- The API keeps conversion jobs in memory, so run it as a single process.
+- The API keeps conversion jobs in memory, so run it as a single process. It runs 2 conversions at a time and lets
+  20 wait; beyond that it answers `503 server_busy` with `Retry-After` (see `docs/load-test.md`).
+- The editor's on-screen preview (pdf.js) draws fonts that are not embedded in the PDF with a browser font, so it can
+  look slightly different from the downloaded file; the download is always the server's result.
 - The editor keeps up to 30 versions for undo in browser memory; very large files use a lot of it.
 - Editing changes one text run at a time; paragraphs do not reflow. When the original font is not embedded or lacks
   characters of the new text, the new text uses an open font (Liberation Sans, Serif or Mono by the original's name) and
@@ -152,7 +173,8 @@ or with a password.
 ## Configuration
 
 API settings come from `PDFSTUDIO_*` environment variables: `MAX_UPLOAD_MB` (50), `MAX_PAGES` (500),
-`MAX_IMAGE_PIXELS` (150M), `CONVERT_TIMEOUT_S` (60), `SYNC_JOB_LIMIT_S` (30), `MAX_CONCURRENT_CONVERSIONS` (2), `HANDOFF_TTL_S` (3600),
+`MAX_IMAGE_PIXELS` (150M), `CONVERT_TIMEOUT_S` (60), `SYNC_JOB_LIMIT_S` (30), `MAX_CONCURRENT_CONVERSIONS` (2),
+`MAX_PENDING_CONVERSIONS` (20), `JOB_TTL_S` (900), `HANDOFF_TTL_S` (3600),
 `MAX_HANDOFF_DOCUMENTS` (50), `SOFFICE_PATH` (`soffice`), `CORS_ORIGINS`,
 `FONT_DIRS`, `FONT_CACHE_DIR`.
 
@@ -163,5 +185,6 @@ Office fixtures are regenerated with `tests/fixtures/office/generate_fixtures.py
 ## Licensing
 
 Run `make licenses` after any dependency change. The policy lives in `scripts/license_policy.json`;
-system components (LibreOffice, fonts, qpdf, nginx) are listed in `scripts/system_components.json`.
+system components (LibreOffice, fonts, qpdf, nginx) are listed in `scripts/system_components.json`. CI also audits the
+packages actually installed in the images; the latest audit is summarised in [docs/license-audit.md](docs/license-audit.md).
 Patent review by counsel is required before any commercial release.

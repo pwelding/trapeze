@@ -6,7 +6,7 @@ UV_RUN := uv run --project $(API)
 
 .PHONY: install install-api install-web install-addin lint lint-api lint-web lint-addin \
         test test-api test-web test-addin test-tooling \
-        licenses licenses-check names check up down build validate-pdfjs
+        licenses licenses-check names check up down build validate-pdfjs e2e load-test
 
 install: install-api install-web install-addin
 
@@ -71,3 +71,13 @@ validate-pdfjs:
 	rm -rf .pdf-samples
 	$(UV_RUN) python $(API)/scripts/make_samples.py .pdf-samples
 	node $(WEB)/scripts/pdfjs-check.mjs .pdf-samples
+
+# Playwright end-to-end tests. Starts the API and `vite preview` of the web app and Word panel unless
+# E2E_WEB_URL points at a running app (CI uses the containers). First run: npx playwright install chromium
+e2e:
+	cd $(WEB) && npx playwright test
+
+# Load test of the conversion queue against a running app (default http://localhost:8080).
+load-test:
+	python3 scripts/load_test.py --base-url $(or $(BASE_URL),http://localhost:8080)
+

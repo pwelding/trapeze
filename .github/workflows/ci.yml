@@ -122,5 +122,49 @@ jobs:
             -F file=@handed.pdf -F 'operations=[{"op":"rotate_pages","pages":[1],"degrees":90}]' \
             http://localhost:8080/api/v1/pdf/edit/apply
           head -c 5 edited.pdf | grep -q '%PDF-'
+      - name: Security headers on the web app and through the proxy
+        run: |
+          curl --fail --silent -D web.h -o /dev/null http://localhost:8080/edit
+          grep -qi "^content-security-policy: default-src 'self'" web.h
+          grep -qi "^x-content-type-options: nosniff" web.h
+          curl --fail --silent -D api.h -o /dev/null http://localhost:8080/api/v1/health
+          grep -qi "^content-security-policy: default-src 'none'" api.h
+          grep -qi "^cache-control: no-store" api.h
+      - name: License audit of the images (no forbidden system or Python packages)
+        run: |
+          docker compose exec -T api dpkg-query -W -f '${Package}\t${Version}\n' > api-dpkg.tsv
+          docker compose exec -T api python -c "import importlib.metadata as m; print('\n'.join(f'{d.name}\t{d.version}' for d in m.distributions()))" > api-python.tsv
+          docker compose exec -T web apk info -v > web-apk.txt
+          docker compose --profile word exec -T word-addin apk info -v > addin-apk.txt
+          python3 scripts/image_audit.py api-dpkg.tsv api-python.tsv web-apk.txt addin-apk.txt
+      - name: Load test of the conversion queue (real LibreOffice, through the proxy)
+        run: python3 scripts/load_test.py --base-url http://localhost:8080 --requests 40 --concurrency 12 --json | tee load-test.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: End-to-end tests (Playwright) against the running containers
+        env:
+          E2E_WEB_URL: http://localhost:8080
+          E2E_ADDIN_URL: https://localhost:3443
+        run: |
+          make install-web
+          cd apps/web
+          npx playwright install --with-deps chromium
+          npx playwright test --trace off
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hardening-reports
+          if-no-files-found: ignore
+          path: |
+            load-test.json
+            api-dpkg.tsv
+            api-python.tsv
+            web-apk.txt
+            addin-apk.txt
+            apps/web/e2e-results/
+            apps/web/e2e-report/
       - if: always()
         run: docker compose --profile word logs && docker compose --profile word down
