@@ -80,6 +80,34 @@ Base path `/api/v1`. Errors are JSON `{"error": {"code", "message", "details?"}}
 | `POST /pdf/convert/office` | multipart `file`: .docx .doc .odt .rtf .txt .xlsx .ods .pptx .odp. 200 with the PDF, or 202 with a job to poll |
 | `GET /jobs/{id}` / `GET /jobs/{id}/result` | Job status, then the PDF (handed out once) |
 | `POST /pdf/create/from-images` | multipart `files` (JPEG/PNG/TIFF, repeatable), `fit`, `page_size` (`image` or a named size), `orientation` |
+| `POST /pdf/edit/inspect` | multipart `file`, `password?`. JSON: pages (size, rotation, text runs with id/bbox/font/size, images, other objects, annotations), form fields, encryption, metadata, bookmark count |
+| `POST /pdf/edit/apply` | multipart `file`, `operations` (JSON array), `attachments?` (repeatable), `password?`. The edited PDF, or a ZIP when the last operation is `split` |
+| `POST /pdf/edit/render` | multipart `file`, `page` (1-based), `scale` (0.1 to 4), `password?`. PNG |
+
+#### Edit operations
+
+Applied in order and atomically: if one fails, nothing is returned except an error whose `details` hold
+`operation_index` and `op`. Pages are 1-based. A file ref is a 0-based index into `attachments`. Coordinates are PDF
+points from the bottom-left of the page. Object ids come from inspect (`p{page}-o{index}-{fingerprint}`).
+
+| Operation | Arguments |
+|---|---|
+| `rotate_pages` | `pages`, `degrees` (90, 180, 270; added to the current rotation) |
+| `delete_pages` / `extract_pages` | `pages` (extract keeps those pages in the given order) |
+| `reorder_pages` | `order`: every page exactly once |
+| `insert_pages` | `at` (position of the first new page; page count + 1 appends), `source` (`"blank"` or file ref), `pages?` |
+| `merge` | `files` (file refs), `order?` (0 is the document being edited, 1..n are `files`) |
+| `split` | `ranges` like `"1-3"`, `"4"`; must be last; returns a ZIP of `part-001.pdf`... |
+| `add_text` | `page, x, y, text, font?, size?, color? (#RRGGBB), rotation?`; `\n` starts a new line |
+| `add_image` | `page, x, y, width, height, image` (file ref: JPEG, PNG or TIFF) |
+| `add_shape` | `page, kind (rect, ellipse, line), x, y, w, h, stroke?, fill?, width?` (a line runs from x,y to x+w,y+h) |
+| `add_highlight` | `page, quads` (8 numbers each: top-left, top-right, bottom-left, bottom-right), `color?` |
+| `add_note` | `page, x, y, text` (x, y is the bottom-left of the note icon) |
+| `replace_text` | `page, object_id, new_text, font?, size?` |
+| `delete_object` / `move_object` | `page, object_id` (+ `dx, dy`) |
+| `set_metadata` | `title?, author?, subject?, keywords?` |
+| `watermark` | `text, opacity?, rotation?, pages?` |
+| `set_password` | `user?, owner?, permissions?` (print, print_high_quality, modify, copy, annotate, fill_forms, accessibility, assemble); AES-256 |
 
 Interactive docs: `/api/v1/docs`.
 
@@ -91,6 +119,13 @@ Interactive docs: `/api/v1/docs`.
   SmartArt, some charts and form controls may differ from the original; spreadsheets print per sheet using their own
   print settings; embedded audio and video are dropped. Password-protected files are refused. Macros never run.
 - The API keeps conversion jobs in memory, so run it as a single process.
+- Editing changes one text run at a time; paragraphs do not reflow. When the original font is not embedded or lacks
+  characters of the new text, the new text uses an open font (Liberation Sans, Serif or Mono by the original's name) and
+  `X-Warnings` says so. Overlays and deleted objects are **not** secure redaction: removed text may remain elsewhere in
+  the file (for example in form XObjects or metadata).
+- Scanned pages have no editable text (OCR is phase 2). Text inside form XObjects is listed as one `form` object, not
+  as text runs.
+- Edited output of an encrypted input is not encrypted unless the operations include `set_password` (a warning says so).
 
 ## Configuration
 
@@ -99,7 +134,8 @@ API settings come from `PDFSTUDIO_*` environment variables: `MAX_UPLOAD_MB` (50)
 `FONT_DIRS`, `FONT_CACHE_DIR`.
 
 Tests need `qpdf` and the fonts on the host: `apt-get install qpdf fonts-noto-core fonts-noto-cjk fonts-liberation2 fonts-dejavu-core fonts-crosextra-carlito fonts-crosextra-caladea libreoffice-core libreoffice-writer libreoffice-calc libreoffice-impress`.
-Office fixtures are regenerated with `tests/fixtures/office/generate_fixtures.py`.
+Office fixtures are regenerated with `tests/fixtures/office/generate_fixtures.py`, PDF fixtures with
+`tests/fixtures/pdf/generate_fixtures.py`.
 
 ## Licensing
 

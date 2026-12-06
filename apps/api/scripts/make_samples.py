@@ -16,6 +16,10 @@ from pdfstudio.convert.pipeline import run_conversion
 from pdfstudio.create.blank import BlankRequest, create_blank
 from pdfstudio.create.images import create_from_images
 from pdfstudio.create.text import TextRequest, create_from_text
+from pdfstudio.edit.engine import Engine
+from pdfstudio.edit.inspect import inspect_source
+from pdfstudio.edit.models import operations_adapter
+from pdfstudio.edit.source import load_source
 
 
 def _png(size: tuple[int, int], mode: str = "RGB") -> bytes:
@@ -59,7 +63,67 @@ def main(out: Path) -> None:
         shutil.copy(fixtures / name, src)
         result = run_conversion(job, src, detect(src, name))
         (out / f"office-{name.replace('.', '-')}.pdf").write_bytes(result.data)
+    _edit_samples(out)
     print(f"wrote samples to {out}")
+
+
+def _edit_samples(out: Path) -> None:
+    """One edited PDF exercising every content operation (pdf.js must render it cleanly)."""
+    pdfs = Path(__file__).resolve().parents[3] / "tests" / "fixtures" / "pdf"
+    work = Path(tempfile.mkdtemp(prefix="pdfstudio-job-"))
+    png = work / "img.png"
+    png.write_bytes(_png((40, 40), "RGBA"))
+    src = load_source(pdfs / "multipage.pdf", None)
+    ops = operations_adapter.validate_python(
+        [
+            {"op": "add_text", "page": 1, "x": 72, "y": 600, "text": "Added Ω 中文", "size": 18},
+            {
+                "op": "add_image",
+                "page": 1,
+                "x": 72,
+                "y": 500,
+                "width": 80,
+                "height": 80,
+                "image": 0,
+            },
+            {
+                "op": "add_shape",
+                "page": 2,
+                "kind": "ellipse",
+                "x": 72,
+                "y": 500,
+                "w": 90,
+                "h": 40,
+                "fill": "#00aa00",
+            },
+            {"op": "add_highlight", "page": 2, "quads": [[72, 745, 300, 745, 72, 725, 300, 725]]},
+            {"op": "add_note", "page": 2, "x": 400, "y": 700, "text": "Note"},
+            {"op": "watermark", "text": "DRAFT", "opacity": 0.2, "rotation": 45},
+            {"op": "rotate_pages", "pages": [3], "degrees": 90},
+            {"op": "delete_pages", "pages": [5]},
+            {"op": "insert_pages", "at": 2, "source": "blank"},
+            {"op": "set_metadata", "title": "Edited sample"},
+        ]
+    )
+    result = Engine(src, [png]).apply(ops)
+    (out / "edit-overlays.pdf").write_bytes(result.data)
+    simple = load_source(pdfs / "simple.pdf", None)
+    runs = inspect_source(simple)["pages"][0]["text_runs"]
+    ops = operations_adapter.validate_python(
+        [
+            {
+                "op": "replace_text",
+                "page": 1,
+                "object_id": runs[0]["id"],
+                "new_text": "Hello again",
+            },
+            {"op": "replace_text", "page": 1, "object_id": runs[2]["id"], "new_text": "Total: 5 €"},
+            {"op": "move_object", "page": 1, "object_id": runs[1]["id"], "dx": 10, "dy": -5},
+        ]
+    )
+    (out / "edit-text.pdf").write_bytes(Engine(simple, []).apply(ops).data)
+    png.unlink()
+    work.rmdir()
 
 
 if __name__ == "__main__":

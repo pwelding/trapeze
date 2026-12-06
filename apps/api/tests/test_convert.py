@@ -8,6 +8,7 @@ import time
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 import pikepdf
 import pypdfium2 as pdfium
@@ -158,6 +159,19 @@ def test_links_are_not_followed(client, tmp_path) -> None:
     assert hits == []
 
 
+def _alive(pid: int) -> bool:
+    """True if the process exists and is not a zombie waiting for init to reap it."""
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    try:
+        state = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
+    except (OSError, IndexError):
+        return True
+    return state != "Z"
+
+
 def test_timeout_kills_process_tree(client, tmp_path, monkeypatch) -> None:
     from pdfstudio.settings import settings
 
@@ -173,10 +187,8 @@ def test_timeout_kills_process_tree(client, tmp_path, monkeypatch) -> None:
     assert res.json()["error"]["code"] == "conversion_timeout"
     assert time.monotonic() - started < 15
     child = int(pidfile.read_text())
-    for _ in range(20):
-        try:
-            os.kill(child, 0)
-        except ProcessLookupError:
+    for _ in range(50):
+        if not _alive(child):
             break
         time.sleep(0.1)
     else:

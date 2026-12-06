@@ -146,6 +146,65 @@ sheet using each sheet's print settings; embedded video and audio are dropped.
 `cffi` (MIT-0, a permissive MIT variant) arrives as a dev-only dependency of `msoffcrypto-tool`, which the fixture
 generator uses to make the password-protected fixture. It does not ship. MIT-0 is now on the allow list.
 
+## D24. Edit API request shape (Done)
+All three edit endpoints take multipart `file` and an optional `password`. `apply` takes `operations` as a JSON string
+field and `attachments` as repeatable files; a "file ref" in the spec is a 0-based index into `attachments` (JSON array
+style), while page numbers are 1-based like every viewer shows them. `merge.order` lists parts with 0 meaning the
+document being edited and 1..n the files in `files` order. `insert_pages.at` is the position the first new page takes
+(page count + 1 appends); a blank page copies the size of the page it lands before. `split` must be the last operation
+and returns `application/zip` with `part-001.pdf` and so on.
+
+## D25. Normalise before editing, never touch the upload (Done)
+The upload is opened with pikepdf (which repairs damage and decrypts), then written out plain. Inspect, apply and render
+all work on these normalised bytes, so object ids from inspect line up with apply. The upload itself is never written
+to; outputs are always new files. If qpdf had to repair the file, a warning says so. Unreadable files are 422
+`corrupt_file`; non-PDF bytes are 415.
+
+## D26. Encryption handling (Done)
+422 `password_required` when no password was given, 422 `invalid_password` for a wrong one, 422
+`unsupported_encryption` for any security handler other than `/Standard`. A document whose permissions forbid changes
+can be inspected and rendered, but `apply` returns 403 `edit_not_permitted` unless the owner password is supplied
+(respects the author's restriction; ISO 32000-1, 7.6.3.2). The output of an encrypted input is not encrypted unless the
+operations include `set_password`; a warning says so (the original owner password is usually unknown, so copying the old
+protection is not possible). `set_password` always uses AES-256 (R6). Restricting permissions requires an owner
+password; with only a user password the owner password is the same. Output validation opens encrypted results with
+the password, passed to qpdf on standard input rather than on the command line.
+
+## D27. Object ids and object edits (Done)
+Ids are `p{page}-o{index}-{fingerprint}`: the top-level page object index from PDFium plus a hash of what the object is
+(type and text and font, or image pixel size). If an earlier operation shifted indexes, the page is searched for the one
+object with that fingerprint; if there is none or more than one, 409 `stale_object_id`. `delete_object` and
+`move_object` work on any top-level object (text, image, path, form XObject). PDFium regenerates the content stream of
+the edited page only.
+
+## D28. replace_text font rule (Done)
+The original font is reused only if it is embedded and every character of the new text maps through its ToUnicode
+table to a code whose glyph exists in the embedded program; after insertion the text is read back and must match.
+Otherwise the old run is removed and the new text is drawn at the same matrix, size and colour in an open font chosen
+from the original's name (Liberation Mono for Courier-like names, Liberation Serif for Times-like, else Liberation
+Sans, with bold/italic by name), with per-character fallback to Noto Sans, Noto Sans CJK and DejaVu Sans, and a
+warning. If the request names a `font`, that font is used without a warning. Line breaks in `new_text` become spaces
+(one run is one line). No reflow (spec).
+
+## D29. How additions are drawn (Done)
+`add_text`, `add_shape` and `watermark` are drawn with ReportLab (open fonts, embedded subsets, per-character
+fallback like Create) and stamped as one form XObject per operation, so each addition is one object that inspect lists
+and move/delete can target. `add_image` places an image object directly; JPEG data passes through unchanged and EXIF
+orientation is honoured; multi-frame TIFFs use the first frame with a warning. `add_highlight` and `add_note` are real
+annotations (Highlight with QuadPoints, Text) with their own appearance streams so all viewers draw them the same.
+Watermark text is grey, sized to the page diagonal, at the requested opacity.
+
+## D30. Removing pages cleans up references (Done)
+`delete_pages`, `extract_pages` and `split` remove bookmarks that pointed to removed pages (their children move up),
+link annotations to removed pages, named destinations, an open action, and form fields whose widgets were all on
+removed pages. Each removal is counted in `X-Warnings`. Merged or inserted files bring their pages but not their
+bookmarks or form structure; a warning says so.
+
+## D31. PDFium is serialised (Done)
+PDFium is not thread-safe, so every call into it (inspect, render, object edits and output validation, including
+Create and Convert validation) holds one process-wide lock. Throughput for edits is therefore one PDFium task at a
+time per API process; M5's load test will measure whether that matters.
+
 ## W1. Word add-in (Outside the spec; requested by Paul, 2026-12-05)
 Paul asked to use PDF Studio from inside Microsoft Word. The spec has no Office integration, so this is an addition,
 kept separate from the M0 to M5 milestones and numbered W1+ to avoid clashing with milestone decisions.
