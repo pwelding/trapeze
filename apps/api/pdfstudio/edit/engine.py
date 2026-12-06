@@ -140,6 +140,7 @@ class Engine:
             pages.merge(st.pdf, sources, op.order, w)
         elif isinstance(op, AddText):
             overlay.add_text(
+                st.pdf,
                 self._page(st, op.page),
                 op.x,
                 op.y,
@@ -165,6 +166,7 @@ class Engine:
             )
         elif isinstance(op, AddShape):
             overlay.add_shape(
+                st.pdf,
                 self._page(st, op.page),
                 op.kind,
                 op.x,
@@ -183,7 +185,7 @@ class Engine:
             targets = op.pages or list(range(1, len(st.pdf.pages) + 1))
             pages.check_pages(st.pdf, targets)
             for n in targets:
-                overlay.watermark(st.pdf.pages[n - 1], op.text, op.opacity, op.rotation)
+                overlay.watermark(st.pdf, st.pdf.pages[n - 1], op.text, op.opacity, op.rotation)
         elif isinstance(op, SetMetadata):
             self._metadata(st, op)
         elif isinstance(op, SetPassword):
@@ -208,6 +210,7 @@ class Engine:
         self._reload(st, data)
         if fallback is not None:
             overlay.add_text(
+                st.pdf,
                 st.pdf.pages[op.page - 1],
                 0,
                 0,

@@ -492,3 +492,39 @@ def test_form_fields_survive_edits(client):
     )
     fields = inspect(client, data).json()["form_fields"]
     assert fields == [{"name": "full_name", "type": "text", "value": "Ada", "page": 1}]
+
+
+def test_additions_use_user_space_on_rotated_pages(client):
+    """Coordinates are user space even when the page has /Rotate (the editor relies on it)."""
+    ops = [
+        {"op": "rotate_pages", "pages": [1], "degrees": 90},
+        {
+            "op": "add_shape",
+            "page": 1,
+            "kind": "rect",
+            "x": 100,
+            "y": 200,
+            "w": 50,
+            "h": 30,
+            "fill": "#ff0000",
+        },
+        {
+            "op": "add_text",
+            "page": 1,
+            "x": 300,
+            "y": 300,
+            "text": "Turned",
+            "size": 20,
+            "rotation": 90,
+        },
+    ]
+    data = ok_pdf(apply(client, "simple.pdf", ops))
+    assert_valid_pdf(data)
+    forms = [
+        o for o in inspect(client, data).json()["pages"][0]["other_objects"] if o["type"] == "form"
+    ]
+    boxes = sorted([round(v) for v in f["bbox"]] for f in forms)
+    assert [100, 200, 150, 230] in boxes
+    text_box = next(b for b in boxes if b != [100, 200, 150, 230])
+    # Rotated 90° counter-clockwise about (300, 300): extends up from the baseline point, left of it.
+    assert text_box[2] <= 302 and text_box[1] >= 298 and text_box[3] > 340
