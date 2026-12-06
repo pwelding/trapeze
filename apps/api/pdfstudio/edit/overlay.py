@@ -1,7 +1,7 @@
 """Content added on top of a page: text, images, shapes, watermarks.
 
 Text, shapes and watermarks are drawn with ReportLab on a page-sized canvas and stamped onto
-the page as one form XObject each (pikepdf add_overlay), so every addition is a single object
+the page as one form XObject each, so every addition is a single object
 that inspect lists and move_object / delete_object can act on. Text uses the same open fonts
 and per-character fallback as Create, embedded as subsets. Images are placed as image objects
 directly, with JPEG data passed through unchanged.
@@ -29,7 +29,8 @@ LINE_SPACING = 1.2
 class Stamp:
     """A ReportLab canvas the size of one page, in that page's user space."""
 
-    def __init__(self, page: pikepdf.Page) -> None:
+    def __init__(self, pdf: pikepdf.Pdf, page: pikepdf.Page) -> None:
+        self.pdf = pdf
         self.page = page
         mb = [float(v) for v in page.mediabox]
         self.x0, self.y0 = mb[0], mb[1]
@@ -47,8 +48,10 @@ class Stamp:
         self.c.showPage()
         self.c.save()
         with pikepdf.open(io.BytesIO(self.buf.getvalue())) as stamp:
-            rect = pikepdf.Rectangle(*[float(v) for v in self.page.mediabox])
-            self.page.add_overlay(stamp.pages[0], rect)
+            form = self.pdf.copy_foreign(stamp.pages[0].as_form_xobject())
+        # Placed in user space as drawn. (pikepdf's add_overlay would turn it to match the
+        # page's /Rotate, but our coordinates are already user space.)
+        place_xobject(self.pdf, self.page, form, "PSFx", f"1 0 0 1 {self.x0:.4f} {self.y0:.4f} cm")
 
 
 class FontRuns:
@@ -101,6 +104,7 @@ def draw_text_lines(
 
 
 def add_text(
+    pdf: pikepdf.Pdf,
     page: pikepdf.Page,
     x: float,
     y: float,
@@ -113,7 +117,7 @@ def add_text(
     matrix: tuple[float, float, float, float, float, float] | None = None,
     style: str = "regular",
 ) -> None:
-    stamp = Stamp(page)
+    stamp = Stamp(pdf, page)
     c = stamp.c
     if matrix is not None:
         c.transform(*matrix)
@@ -135,6 +139,7 @@ def text_width(runs_for: FontRuns, text: str, size: float) -> float:
 
 
 def add_shape(
+    pdf: pikepdf.Pdf,
     page: pikepdf.Page,
     kind: str,
     x: float,
@@ -145,7 +150,7 @@ def add_shape(
     fill: str | None,
     width: float | None,
 ) -> None:
-    stamp = Stamp(page)
+    stamp = Stamp(pdf, page)
     c = stamp.c
     if stroke is None and fill is None:
         stroke = "#000000"
@@ -168,8 +173,10 @@ def add_shape(
     stamp.apply()
 
 
-def watermark(page: pikepdf.Page, text: str, opacity: float, rotation: float) -> None:
-    stamp = Stamp(page)
+def watermark(
+    pdf: pikepdf.Pdf, page: pikepdf.Page, text: str, opacity: float, rotation: float
+) -> None:
+    stamp = Stamp(pdf, page)
     c = stamp.c
     runs = FontRuns(fonts.DEFAULT_FAMILY)
     unit = text_width(runs, text, 1.0) or 1.0
@@ -189,6 +196,22 @@ def watermark(page: pikepdf.Page, text: str, opacity: float, rotation: float) ->
     c.drawText(t)
     c.restoreState()
     stamp.apply()
+
+
+def place_xobject(
+    pdf: pikepdf.Pdf, page: pikepdf.Page, xobj: pikepdf.Object, prefix: str, cm: str
+) -> None:
+    """Draw an XObject on top of the page content, which is wrapped in q/Q so its graphics
+    state cannot leak into the addition."""
+    if "/Resources" not in page.obj:
+        page.obj.Resources = pikepdf.Dictionary()
+    res = page.obj.Resources
+    if "/XObject" not in res:
+        res.XObject = pikepdf.Dictionary()
+    name = _unused_name(res, "/XObject", prefix)
+    res.XObject[name] = xobj
+    page.contents_add(pdf.make_stream(b"q"), prepend=True)
+    page.contents_add(pdf.make_stream(f"Q\nq {cm} {name} Do Q".encode()), prepend=False)
 
 
 def _unused_name(resources: pikepdf.Object, category: str, prefix: str) -> pikepdf.Name:
@@ -214,19 +237,10 @@ def add_image(
     if len(frames) > 1:
         warnings.append(f"{label} has {len(frames)} frames; only the first was placed")
     fr = frames[0]
-    xobj = image_xobject(pdf, fr)
-    if "/Resources" not in page.obj:
-        page.obj.Resources = pikepdf.Dictionary()
-    res = page.obj.Resources
-    if "/XObject" not in res:
-        res.XObject = pikepdf.Dictionary()
-    name = _unused_name(res, "/XObject", "PSIm")
-    res.XObject[name] = xobj
     a, b, c, d = ORIENT_MATRIX[fr.orientation]
     draw_w, draw_h = (height, width) if fr.orientation >= 5 else (width, height)
-    ops = (
-        f"q 1 0 0 1 {x + width / 2:.4f} {y + height / 2:.4f} cm {a} {b} {c} {d} 0 0 cm "
-        f"{draw_w:.4f} 0 0 {draw_h:.4f} {-draw_w / 2:.4f} {-draw_h / 2:.4f} cm {name} Do Q"
+    cm = (
+        f"1 0 0 1 {x + width / 2:.4f} {y + height / 2:.4f} cm {a} {b} {c} {d} 0 0 cm "
+        f"{draw_w:.4f} 0 0 {draw_h:.4f} {-draw_w / 2:.4f} {-draw_h / 2:.4f} cm"
     )
-    page.contents_add(pdf.make_stream(b"q"), prepend=True)
-    page.contents_add(pdf.make_stream(b"Q\n" + ops.encode()), prepend=False)
+    place_xobject(pdf, page, image_xobject(pdf, fr), "PSIm", cm)

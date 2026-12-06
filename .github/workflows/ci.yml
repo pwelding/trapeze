@@ -101,5 +101,18 @@ jobs:
           curl --fail --silent --show-error --cacert .addin-certs/pdfstudio-local-ca.crt -o addin.pdf \
             -F file=@tests/fixtures/office/simple.docx https://localhost:3443/api/v1/pdf/convert/office
           head -c 5 addin.pdf | grep -q '%PDF-'
+      - name: Editor routes, pdf.js worker type, and an edit through the proxy
+        run: |
+          curl --fail --silent http://localhost:8080/edit | grep -q '<div id="root">'
+          mjs=$(docker compose exec -T web sh -c 'ls /usr/share/nginx/html/assets | grep "\.mjs$" | head -1')
+          test -n "$mjs"
+          curl --fail --silent -o /dev/null -w '%{content_type}\n' "http://localhost:8080/assets/$mjs" | grep -q javascript
+          doc=$(curl --fail --silent -F file=@tests/fixtures/pdf/simple.pdf http://localhost:8080/api/v1/documents)
+          id=$(echo "$doc" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+          curl --fail --silent -o handed.pdf "http://localhost:8080/api/v1/documents/$id"
+          curl --fail --silent --show-error -o edited.pdf \
+            -F file=@handed.pdf -F 'operations=[{"op":"rotate_pages","pages":[1],"degrees":90}]' \
+            http://localhost:8080/api/v1/pdf/edit/apply
+          head -c 5 edited.pdf | grep -q '%PDF-'
       - if: always()
         run: docker compose --profile word logs && docker compose --profile word down

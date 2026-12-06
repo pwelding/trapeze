@@ -32,6 +32,16 @@ describe("App", () => {
     expect(screen.getByRole("tabpanel", { name: "Create" })).toBeTruthy();
   });
 
+  it("opens the workspace named in the path and keeps the path in step", async () => {
+    window.history.replaceState(null, "", "/convert");
+    const user = userEvent.setup();
+    render(<App />);
+    expect(screen.getByRole("tab", { name: "Convert" }).getAttribute("aria-selected")).toBe("true");
+    await user.click(screen.getByRole("tab", { name: "Edit" }));
+    expect(window.location.pathname).toBe("/edit");
+    window.history.replaceState(null, "", "/");
+  });
+
   it("reports when the service is down", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("network")));
     render(<App />);

@@ -228,3 +228,41 @@ kept separate from the M0 to M5 milestones and numbered W1+ to avoid clashing wi
   supports downloads, but this could not be tested from the build environment. **Open: confirm on Paul's machine.**
 - Not in v1: editing PDFs from Word, Word on the web or Mac, and installing on other people's machines (that needs a
   hosted HTTPS server, sign-in and upload limits).
+
+## D32. Editor applies every change on the server, one version per step (Done)
+The spec lists pdf-lib for in-browser overlays "where feasible". The editor does not use it: every change goes to
+`POST /pdf/edit/apply` straight away and comes back as a new file, which the editor inspects and shows. That keeps one
+engine (the one with the fonts, validation and tests), makes the preview exactly what downloads, and keeps object ids
+valid because they always come from the version on screen. Undo and redo step between kept versions without calling
+the server (up to 30 versions in memory). Cost: each change is a round trip, typically well under a second for normal
+documents. No new frontend dependency.
+
+## D33. Editor layout and interaction (Done)
+Original layout: tool strip on top (Select, Text, Image, Box, Oval, Line, Marker, Note; Undo/Redo; zoom with fit to
+width; Download, Download with password, Close), page organizer on the left, the page in the middle, properties on the
+right. pdf.js draws the page; an overlay of buttons marks text runs, images and added items from inspect (this is the
+"text layer for selection": each run is selectable and editable). Text runs open in the properties panel for
+replacement (font kept by default, or one of the open fonts, optional size). Objects can be dragged, nudged with the
+arrow keys (several presses become one move after a short pause) or deleted. On rotated pages, added text is turned to
+read upright. Highlights snap to the text runs under the drag. Keyboard: Ctrl/Cmd+Z undo, Ctrl/Cmd+Shift+Z or Ctrl+Y
+redo, Ctrl/Cmd +/−/0 zoom, Delete, Escape, PageUp/PageDown, and single letters for tools (V T I R O L M N). Every
+pointer action has a keyboard path: object buttons are in the tab order, and each tool's panel has "Place at exact
+position". The organizer is a listbox: arrows, Shift to extend, Ctrl/Cmd-click, Alt+arrows to move pages, Delete to
+remove, drag and drop to reorder.
+
+## D34. Encrypted files in the editor (Done)
+Opening a password-protected file asks for the password, then makes an unprotected working copy (an apply with an
+empty `set_metadata`) and says so; "Download with password…" protects the result again (AES-256, optional
+permissions password and allowed actions). Files that forbid changes ask for the permissions (owner) password. The
+password is never stored beyond the request.
+
+## D35. Hand-off from the Word add-in (Done)
+`POST /api/v1/documents` stores a PDF (magic bytes checked, size limit applies) under a random 128-bit id for an hour
+(`PDFSTUDIO_HANDOFF_TTL_S`, at most `PDFSTUDIO_MAX_HANDOFF_DOCUMENTS`=50, oldest dropped first) and returns
+`edit_path: /edit?doc=<id>`. The web app routes `/create`, `/convert` and `/edit` to the matching workspace; `/edit?doc=`
+loads that document. Documents can be re-read until they expire, so a page reload works. In-memory index, so the API
+stays a single process (as for jobs).
+
+## D36. Downloads that do not change the working copy (Done)
+"Download with password…", "Download selected pages" and "Split into files…" run their operation on a copy and download
+the result; they do not add an undo step.
