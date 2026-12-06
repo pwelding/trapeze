@@ -29,7 +29,7 @@ MAX_PAGE_PT = 14400.0
 _KEEP_MODES = {"L", "RGB", "CMYK"}
 _COLORSPACE = {"L": "/DeviceGray", "RGB": "/DeviceRGB", "CMYK": "/DeviceCMYK"}
 # EXIF orientation -> (a, b, c, d) of the PDF matrix that displays the stored pixels upright.
-_ORIENT_MATRIX = {
+ORIENT_MATRIX = {
     1: (1, 0, 0, 1),
     2: (-1, 0, 0, 1),
     3: (-1, 0, 0, -1),
@@ -83,7 +83,7 @@ def _jpeg_frames(path: Path, label: str, warnings: list[str]) -> list[Frame]:
     with Image.open(io.BytesIO(raw)) as im:
         _check_pixels(im, label)
         orientation = int(im.getexif().get(0x0112, 1) or 1)
-        if orientation not in _ORIENT_MATRIX:
+        if orientation not in ORIENT_MATRIX:
             orientation = 1
         dpi = _dpi(im)
         if im.mode == "CMYK":
@@ -193,8 +193,8 @@ def create_from_images(
         if fit == "original" and page_size != "image" and (box_w > pw + 0.01 or box_h > ph + 0.01):
             warnings.append(f"{fr.label}: larger than the page at original size; edges are cropped")
 
-        xobj = _xobject(pdf, fr)
-        a, b, c, d = _ORIENT_MATRIX[fr.orientation]
+        xobj = image_xobject(pdf, fr)
+        a, b, c, d = ORIENT_MATRIX[fr.orientation]
         draw_w, draw_h = (box_h, box_w) if fr.orientation >= 5 else (box_w, box_h)
         ops = [
             "q",
@@ -214,7 +214,7 @@ def create_from_images(
     return buf.getvalue(), warnings
 
 
-def _xobject(pdf: pikepdf.Pdf, fr: Frame) -> pikepdf.Stream:
+def image_xobject(pdf: pikepdf.Pdf, fr: Frame) -> pikepdf.Stream:
     if fr.jpeg is not None:
         w, h = fr.stored_size
         return pikepdf.Stream(

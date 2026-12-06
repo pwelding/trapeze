@@ -11,6 +11,7 @@ from pathlib import Path
 import pypdfium2 as pdfium
 
 from .errors import ApiError
+from .pdfium_lock import pdfium_lock
 
 log = logging.getLogger(__name__)
 
@@ -25,16 +26,27 @@ class OutputValidationError(ApiError):
         log.error("generated PDF failed validation: %s", detail)
 
 
-def validate_pdf(data: bytes) -> None:
+def validate_pdf(data: bytes, password: str | None = None) -> None:
+    """`password` opens an encrypted output; qpdf reads it from stdin, never from argv."""
     qpdf = shutil.which("qpdf")
     if qpdf is None:
         raise ApiError(500, "validator_unavailable", "qpdf is not installed on the server")
     with tempfile.TemporaryDirectory(prefix="pdfstudio-check-") as tmp:
         path = Path(tmp) / "out.pdf"
         path.write_bytes(data)
+        argv = [qpdf, "--check"]
+        if password:
+            # Read from stdin: keeps it off the command line, and distro sandbox profiles for qpdf
+            # may refuse to open arbitrary non-PDF files.
+            argv.append("--password-file=-")
+        argv.append(str(path))
         try:
             res = subprocess.run(  # noqa: S603 (fixed argv, no shell)
-                [qpdf, "--check", str(path)], capture_output=True, text=True, timeout=QPDF_TIMEOUT_S
+                argv,
+                input=(password + "\n") if password else "",
+                capture_output=True,
+                text=True,
+                timeout=QPDF_TIMEOUT_S,
             )
         except subprocess.TimeoutExpired as exc:
             raise OutputValidationError("qpdf --check timed out") from exc
@@ -42,13 +54,18 @@ def validate_pdf(data: bytes) -> None:
     if res.returncode != 0 or "WARNING" in output:
         raise OutputValidationError(f"qpdf --check exit {res.returncode}: {output[-2000:]}")
     try:
-        doc = pdfium.PdfDocument(data)
-        try:
-            for i in range(len(doc)):
-                page = doc[i]
-                page.render(scale=RENDER_SCALE)
-                page.close()
-        finally:
-            doc.close()
+        with pdfium_lock:
+            _render_all(data, password)
     except pdfium.PdfiumError as exc:
         raise OutputValidationError(f"PDFium could not render: {exc}") from exc
+
+
+def _render_all(data: bytes, password: str | None) -> None:
+    doc = pdfium.PdfDocument(data, password=password)
+    try:
+        for i in range(len(doc)):
+            page = doc[i]
+            page.render(scale=RENDER_SCALE)
+            page.close()
+    finally:
+        doc.close()
