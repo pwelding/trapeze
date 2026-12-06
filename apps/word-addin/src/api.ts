@@ -133,3 +133,32 @@ export async function convertDocx(
     job = (await status.json()) as JobStatus;
   }
 }
+
+/** Where the PDF Studio web app (and its editor) runs; `docker compose up` publishes it here. */
+export const EDITOR_ORIGIN = "http://localhost:8080";
+const EDIT_PATH = /^\/edit\?doc=[A-Za-z0-9_-]{1,128}$/;
+
+/**
+ * Hand a PDF to PDF Studio's editor: store it with POST /documents and return the editor URL.
+ * The stored copy expires on the server (about an hour).
+ */
+export async function handOffToEditor(
+  pdf: Blob,
+  filename: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<string> {
+  const form = new FormData();
+  form.append("file", pdf, filename);
+  let res: Response;
+  try {
+    res = await fetchImpl(`${API_BASE}/documents`, { method: "POST", body: form });
+  } catch {
+    throw new ApiError(0, "network_error", "Could not reach PDF Studio. Is it running?");
+  }
+  if (res.status !== 201) throw await toApiError(res);
+  const body = (await res.json()) as { edit_path?: string };
+  if (!body.edit_path || !EDIT_PATH.test(body.edit_path)) {
+    throw new ApiError(0, "unexpected_response", "The service returned an unexpected editor address");
+  }
+  return `${EDITOR_ORIGIN}${body.edit_path}`;
+}

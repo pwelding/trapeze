@@ -1,3 +1,4 @@
+[hidden] { display: none !important; }
 :root {
   font-family: "Segoe UI", system-ui, sans-serif;
   color: #1d2733;
@@ -25,3 +26,5 @@ button:disabled { background: #9fb3b2; cursor: default; }
 #status { font-size: 13px; min-height: 1.4em; }
 #status.error { color: #a4262c; }
 #warnings { font-size: 12px; color: #7a5a00; padding-left: 18px; }
+button.secondary { margin-top: 8px; background: #fff; color: #0b5c58; border: 2px solid #0b5c58; }
+button.secondary:disabled { color: #9fb3b2; border-color: #9fb3b2; background: #fff; }

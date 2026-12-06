@@ -226,7 +226,7 @@ kept separate from the M0 to M5 milestones and numbered W1+ to avoid clashing wi
   policy.**
 - Saving the PDF uses a normal download link inside the panel. Word on Windows runs panels in Edge WebView2, which
   supports downloads, but this could not be tested from the build environment. **Open: confirm on Paul's machine.**
-- Not in v1: editing PDFs from Word, Word on the web or Mac, and installing on other people's machines (that needs a
+- Not in v1: Word on the web or Mac, and installing on other people's machines (that needs a
   hosted HTTPS server, sign-in and upload limits).
 
 ## D32. Editor applies every change on the server, one version per step (Done)
@@ -266,3 +266,12 @@ stays a single process (as for jobs).
 ## D36. Downloads that do not change the working copy (Done)
 "Download with password…", "Download selected pages" and "Split into files…" run their operation on a copy and download
 the result; they do not add an undo step.
+
+## W2. Open in PDF Studio from Word (Done)
+After a conversion, the Word panel offers **Open in PDF Studio to edit** next to Save. Paul asked for this
+(2026-12-05) so that editing doesn't go to a paid third-party PDF app. The panel stores the PDF with
+`POST /api/v1/documents` through its own `/api` proxy, then opens `http://localhost:8080` + `edit_path` in the default
+browser (`Office.context.ui.openBrowserWindow`, falling back to `window.open`). The panel accepts only an `edit_path`
+of the form `/edit?doc=<id>`, so the API response can't send the browser anywhere else. Clicking again reuses the
+same stored copy, which the API keeps for about an hour. The editor runs at the web app's address (port 8080), not
+on the add-in's HTTPS origin.

@@ -101,6 +101,14 @@ jobs:
           curl --fail --silent --show-error --cacert .addin-certs/pdfstudio-local-ca.crt -o addin.pdf \
             -F file=@tests/fixtures/office/simple.docx https://localhost:3443/api/v1/pdf/convert/office
           head -c 5 addin.pdf | grep -q '%PDF-'
+          # Hand-off to the editor, as the panel's "Open in PDF Studio" button does it.
+          edit_path=$(curl --fail --silent --show-error --cacert .addin-certs/pdfstudio-local-ca.crt \
+            -F "file=@addin.pdf;type=application/pdf" https://localhost:3443/api/v1/documents | jq -r .edit_path)
+          echo "$edit_path" | grep -Eq '^/edit\?doc=[A-Za-z0-9_-]{1,128}$'
+          doc_id=${edit_path#/edit?doc=}
+          curl --fail --silent --show-error -o handoff.pdf http://localhost:8080/api/v1/documents/$doc_id
+          cmp addin.pdf handoff.pdf
+          curl --fail --silent --show-error http://localhost:8080$edit_path | grep -q '<div id="root"'
       - name: Editor routes, pdf.js worker type, and an edit through the proxy
         run: |
           curl --fail --silent http://localhost:8080/edit | grep -q '<div id="root">'

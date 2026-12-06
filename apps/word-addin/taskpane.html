@@ -10,11 +10,12 @@
   <body>
     <main id="app">
       <h1>PDF Studio</h1>
-      <p class="lead">Turn this document into a PDF using PDF Studio on this computer.</p>
+      <p class="lead">Turn this document into a PDF, then save it or edit it in PDF Studio, all on this computer.</p>
       <button id="convert" type="button" disabled>Convert to PDF</button>
       <p id="status" role="status" aria-live="polite">Starting…</p>
       <ul id="warnings" hidden></ul>
       <a id="save" class="save" hidden>Save PDF</a>
+      <button id="edit" class="secondary" type="button" hidden>Open in PDF Studio to edit</button>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
