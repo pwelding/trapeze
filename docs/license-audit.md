@@ -29,23 +29,24 @@ LibreOffice, used unmodified as the spec allows), and one each of BSD-2-Clause, 
 Python-2.0, Bitstream-Vera (DejaVu fonts), Apache-2.0 OR BSD-2-Clause, BSD-3-Clause AND Apache-2.0 (pypdfium2).
 The Word add-in ships no npm code at run time; its build output is plain TypeScript compiled by Vite.
 
-**Installed in the images** (CI; the API row shows the first run and the run after the fix below):
+**Installed in the images** (CI):
 
 | Image | Packages | Forbidden matches |
 |---|---:|---|
-| API, Debian packages | 274, then 273 | `libpoppler126` (see below), then none |
+| API, Debian packages | 274 | `libpoppler126`, kept as a documented exception (see below) |
 | API, Python distributions | 34 | none |
 | Web (nginx, Alpine) | 72 | none |
 | Word add-in (nginx, Alpine) | 73 | none |
 
 **Finding: poppler inside the API image.** Debian's `libreoffice-core` depends on `libpoppler126`, so it has been in
 the image since M2 although no PDF Studio code uses it. LibreOffice uses it only to import PDFs into Draw, which PDF
-Studio never asks it to do. The Dockerfile now removes LibreOffice's PDF import files and the library, and the build
-fails if LibreOffice is left with a missing dependency (DECISIONS D42; Paul to confirm this over keeping it as an
-exception). The image audit in CI keeps this from coming back.
+Studio never asks it to do. Paul chose to keep it, unmodified, as a documented exception (DECISIONS D42); it is
+listed under `system_exceptions` in `scripts/license_policy.json`. Distributing the image carries GPL source-offer
+duties for that library. The audit still fails on any other forbidden package.
 
 **Forbidden packages from the spec** (pymupdf, mupdf, fitz, itext, ghostscript, poppler, pdftk, xpdf, plus
-pdf2image, pdftotext and python-poppler from the policy file): none in any lock file; none in any image after the fix.
+pdf2image, pdftotext and python-poppler from the policy file): none in any lock file; in the images, only the
+`libpoppler126` exception above.
 
 ## Notes and open items
 

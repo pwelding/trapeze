@@ -316,15 +316,14 @@ web and add-in images, and `scripts/image_audit.py` fails if any matches a forbi
 are in `docs/license-audit.md`.
 
 
-## D42. LibreOffice pulled poppler into the API image (Open: Paul to choose; removal applied meanwhile)
-The new image audit (D41) found `libpoppler126` in the API image, installed since M2 as a dependency of Debian's
+## D42. LibreOffice pulls poppler into the API image (Resolved: kept as a documented exception, Paul, 2026-12-06)
+The image audit (D41) found `libpoppler126` in the API image, installed since M2 as a dependency of Debian's
 `libreoffice-core`. The spec lists poppler as a forbidden package (it is GPL). LibreOffice uses it only to import PDFs
 into Draw (`libpdfimportlo.so` and the `xpdfimport` helper); PDF Studio never asks LibreOffice to open a PDF, because
-the converter accepts office formats only (a PDF upload gets 415). PDF Studio's own code never used poppler.
-- Applied (recommended): the Dockerfile deletes those two LibreOffice files and purges the poppler library after
-  installing, and the build fails if any remaining LibreOffice library then lacks a dependency. Conversions, the load
-  test and the end-to-end tests in CI run against that image. Cost: the image's package database records a removed
-  dependency, so later `apt-get install` steps in a derived image would need `--fix-broken` (none exist).
-- Alternative: keep poppler as a documented exception (`system_exceptions` in `scripts/license_policy.json`), on the
-  grounds that it is an unmodified Debian library used only by LibreOffice, in a separate process, for a feature PDF
-  Studio never calls. Distributing the image would then carry GPL source-offer duties for that library.
+the converter accepts office formats only (a PDF upload gets 415). PDF Studio's own code never uses poppler.
+- Chosen: keep it, unmodified, as a documented exception. It is listed under `system_exceptions` in
+  `scripts/license_policy.json`, so the image audit reports it but does not fail; any other poppler package, or a
+  different version name, still fails the audit and needs a new decision. Distributing the image carries GPL
+  source-offer duties for that library (Debian publishes the source).
+- Considered: deleting LibreOffice's PDF import files and purging the library in the Dockerfile. CI showed conversions
+  still worked, but Paul preferred not to alter the LibreOffice installation.
