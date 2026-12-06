@@ -27,7 +27,7 @@ class OutputValidationError(ApiError):
 
 
 def validate_pdf(data: bytes, password: str | None = None) -> None:
-    """`password` opens an encrypted output; qpdf reads it from a file, never from argv."""
+    """`password` opens an encrypted output; qpdf reads it from stdin, never from argv."""
     qpdf = shutil.which("qpdf")
     if qpdf is None:
         raise ApiError(500, "validator_unavailable", "qpdf is not installed on the server")
@@ -36,13 +36,17 @@ def validate_pdf(data: bytes, password: str | None = None) -> None:
         path.write_bytes(data)
         argv = [qpdf, "--check"]
         if password:
-            pw_file = Path(tmp) / "password"
-            pw_file.write_text(password, encoding="utf-8")
-            argv.append(f"--password-file={pw_file}")
+            # Read from stdin: keeps it off the command line, and distro sandbox profiles for qpdf
+            # may refuse to open arbitrary non-PDF files.
+            argv.append("--password-file=-")
         argv.append(str(path))
         try:
             res = subprocess.run(  # noqa: S603 (fixed argv, no shell)
-                argv, capture_output=True, text=True, timeout=QPDF_TIMEOUT_S
+                argv,
+                input=(password + "\n") if password else "",
+                capture_output=True,
+                text=True,
+                timeout=QPDF_TIMEOUT_S,
             )
         except subprocess.TimeoutExpired as exc:
             raise OutputValidationError("qpdf --check timed out") from exc

@@ -168,7 +168,7 @@ can be inspected and rendered, but `apply` returns 403 `edit_not_permitted` unle
 operations include `set_password`; a warning says so (the original owner password is usually unknown, so copying the old
 protection is not possible). `set_password` always uses AES-256 (R6). Restricting permissions requires an owner
 password; with only a user password the owner password is the same. Output validation opens encrypted results with
-the password, passed to qpdf in a file rather than on the command line.
+the password, passed to qpdf on standard input rather than on the command line.
 
 ## D27. Object ids and object edits (Done)
 Ids are `p{page}-o{index}-{fingerprint}`: the top-level page object index from PDFium plus a hash of what the object is
