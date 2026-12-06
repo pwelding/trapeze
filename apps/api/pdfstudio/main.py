@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import __version__
 from .convert.router import router as convert_router
 from .create.router import router as create_router
+from .edit.router import router as edit_router
 from .errors import install_error_handlers
 from .health import router as health_router
 from .settings import settings
@@ -35,6 +36,7 @@ def create_app() -> FastAPI:
     api.include_router(health_router)
     api.include_router(create_router)
     api.include_router(convert_router)
+    api.include_router(edit_router)
     app.include_router(api)
     return app
 
