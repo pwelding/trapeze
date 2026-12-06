@@ -49,7 +49,7 @@ stack. Frontend `pdfjs-dist` and `pdf-lib` are deferred to M4, where they are fi
 ## D8. ESLint 9 (Done, revisit)
 `eslint-plugin-jsx-a11y` (used for the accessibility requirement) does not yet support ESLint 10, so ESLint is pinned to 9.
 
-## D9. Docker image build not verified in the build sandbox (Open)
+## D9. Docker image build not verified in the build sandbox (Resolved: CI builds and tests the images on every PR)
 The sandbox where M0 was built cannot reach Debian mirrors from inside `docker build`, so the images were not built there.
 `docker compose config` validates, and the API and web app were smoke-tested together outside Docker. The CI `docker`
 job builds both images, starts them and checks `/api/v1/health` through nginx; the first CI run (or `make up` locally)
@@ -275,3 +275,56 @@ browser (`Office.context.ui.openBrowserWindow`, falling back to `window.open`). 
 of the form `/edit?doc=<id>`, so the API response can't send the browser anywhere else. Clicking again reuses the
 same stored copy, which the API keeps for about an hour. The editor runs at the web app's address (port 8080), not
 on the add-in's HTTPS origin.
+
+---
+
+# M5: Hardening
+
+## D37. Conversion queue has a waiting limit (Done)
+The M2 queue ran 2 conversions at once but let any number wait, each holding its upload on disk. A burst could fill
+`/tmp` (a 2 GB tmpfs in Docker). Now at most `PDFSTUDIO_MAX_PENDING_CONVERSIONS` (20) conversions may be waiting or
+running; more get `503 server_busy` with `Retry-After: 10`, and their upload is deleted at once. The web app and the
+Word panel show the message as an error; `scripts/load_test.py` retries after `Retry-After`. Measured results are in
+`docs/load-test.md`.
+
+## D38. Security headers (Done)
+The API adds `Content-Security-Policy: default-src 'none'` (except on `/api/v1/docs`), `nosniff`, `no-store`,
+`no-referrer` and `CORP: same-origin` to every response, including errors and size-limit refusals. The web app's
+nginx adds a same-origin CSP, `nosniff`, `no-referrer`, a Permissions-Policy and COOP. `vite preview` reads the same
+lines from `nginx.conf`, so the end-to-end tests run under the real policy. The Word panel keeps the CSP it already had
+(W1); it gains nothing new because Word frames it and Office needs Microsoft's hosts.
+
+## D39. Security tests cover every upload endpoint the same way (Done)
+`apps/api/tests/test_security.py` runs the spec's list (oversize, wrong magic bytes, path traversal in file names)
+plus temp-file cleanup against every endpoint that takes a file: create from images, inspect, render, apply (and its
+image attachments), hand-off and office conversion. LibreOffice-specific checks (timeout kill, macros, links, zip
+bombs, profile lock-down) stay in `test_convert.py`.
+
+## D40. End-to-end tests (Done; resolves D16)
+Playwright tests in `apps/web/e2e/` cover create (blank, Markdown with Greek, Cyrillic and CJK), convert, edit (replace
+text, add text, rotate, undo/redo, draw a box with the mouse, encrypted file), the hand-off link, and the Word panel
+(with a stand-in for Office.js that hands over a real .docx the way Word does). Screenshot comparison uses the API's
+PDFium render of the downloaded output, compared with baselines in `e2e/__snapshots__/` (1% pixel tolerance).
+Conversions are checked by page count and text instead of pixels, because LibreOffice output differs slightly between
+LibreOffice versions. Every test also fails on a browser console error, a pdf.js warning or a CSP violation. CI runs
+them against the built containers (docker job); `make e2e` runs them locally with `vite preview` and a local API.
+
+## D41. Image license audit (Done)
+`THIRD_PARTY_LICENSES.md` is built from the lock files, which does not cover what the Dockerfiles install. The CI
+docker job now lists the Debian packages and Python distributions inside the API image and the Alpine packages in the
+web and add-in images, and `scripts/image_audit.py` fails if any matches a forbidden package from the policy. Results
+are in `docs/license-audit.md`.
+
+
+## D42. LibreOffice pulled poppler into the API image (Open: Paul to choose; removal applied meanwhile)
+The new image audit (D41) found `libpoppler126` in the API image, installed since M2 as a dependency of Debian's
+`libreoffice-core`. The spec lists poppler as a forbidden package (it is GPL). LibreOffice uses it only to import PDFs
+into Draw (`libpdfimportlo.so` and the `xpdfimport` helper); PDF Studio never asks LibreOffice to open a PDF, because
+the converter accepts office formats only (a PDF upload gets 415). PDF Studio's own code never used poppler.
+- Applied (recommended): the Dockerfile deletes those two LibreOffice files and purges the poppler library after
+  installing, and the build fails if any remaining LibreOffice library then lacks a dependency. Conversions, the load
+  test and the end-to-end tests in CI run against that image. Cost: the image's package database records a removed
+  dependency, so later `apt-get install` steps in a derived image would need `--fix-broken` (none exist).
+- Alternative: keep poppler as a documented exception (`system_exceptions` in `scripts/license_policy.json`), on the
+  grounds that it is an unmodified Debian library used only by LibreOffice, in a separate process, for a feature PDF
+  Studio never calls. Distributing the image would then carry GPL source-offer duties for that library.

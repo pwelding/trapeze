@@ -11,6 +11,14 @@ RUN apt-get update \
       qpdf tini \
  && rm -rf /var/lib/apt/lists/*
 
+# The spec forbids poppler. LibreOffice depends on it only for importing PDFs (libpdfimportlo.so and its
+# xpdfimport helper), which PDF Studio never does: the converter accepts office formats only. Remove those two
+# files and the library, then fail the build if any remaining LibreOffice library misses a dependency
+# (DECISIONS D42; CI's image audit checks the result).
+RUN rm -f /usr/lib/libreoffice/program/libpdfimportlo.so /usr/lib/libreoffice/program/xpdfimport \
+ && dpkg --purge --force-depends $(dpkg-query -W -f '${Package}\n' 'libpoppler*') \
+ && ! (for f in /usr/lib/libreoffice/program/*.so /usr/lib/libreoffice/program/soffice.bin; do ldd "$f"; done 2>/dev/null | grep "not found")
+
 RUN pip install --no-cache-dir uv==0.11.32
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never \
     PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
