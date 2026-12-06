@@ -56,7 +56,11 @@ async def convert_office(
     except BaseException:
         shutil.rmtree(work, ignore_errors=True)
         raise
-    job = jobs.submit(lambda: run_conversion(work, named, det))
+    try:
+        job = jobs.submit(lambda: run_conversion(work, named, det))
+    except ApiError:
+        shutil.rmtree(work, ignore_errors=True)
+        raise
     assert job.future is not None  # noqa: S101
     done, _ = await asyncio.wait(
         {asyncio.wrap_future(job.future)}, timeout=settings.sync_job_limit_s

@@ -11,12 +11,20 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 class ApiError(Exception):
     """Raise from handlers to return a structured error."""
 
-    def __init__(self, status: int, code: str, message: str, details: Any | None = None) -> None:
+    def __init__(
+        self,
+        status: int,
+        code: str,
+        message: str,
+        details: Any | None = None,
+        headers: dict[str, str] | None = None,
+    ) -> None:
         super().__init__(message)
         self.status = status
         self.code = code
         self.message = message
         self.details = details
+        self.headers = headers
 
 
 def error_body(code: str, message: str, details: Any | None = None) -> dict[str, Any]:
@@ -30,7 +38,9 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     async def _api_error(_: Request, exc: ApiError) -> JSONResponse:
         return JSONResponse(
-            status_code=exc.status, content=error_body(exc.code, exc.message, exc.details)
+            status_code=exc.status,
+            content=error_body(exc.code, exc.message, exc.details),
+            headers=exc.headers,
         )
 
     @app.exception_handler(StarletteHTTPException)
@@ -48,6 +58,12 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     async def _unhandled(_: Request, __: Exception) -> JSONResponse:
+        # Starlette sends this from its outermost layer, outside the security-headers
+        # middleware, so the headers are added here too.
+        from .security_headers import API_CSP, COMMON
+
         return JSONResponse(
-            status_code=500, content=error_body("internal_error", "Internal server error")
+            status_code=500,
+            content=error_body("internal_error", "Internal server error"),
+            headers={**COMMON, "Content-Security-Policy": API_CSP},
         )
