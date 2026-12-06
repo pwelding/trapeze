@@ -47,7 +47,8 @@ Docker Desktop, and Git. It uses the Office converter (M2).
    `localhost` (Windows asks you to confirm; choose Yes), and registers the add-in with Word for your user.
 2. Close and reopen Word. Choose **Home > PDF Studio**. If the button is missing, choose **Home > Add-ins >
    More Add-ins > My Add-ins > Developer Add-ins > PDF Studio**.
-3. In the panel, choose **Convert to PDF**, then **Save**.
+3. In the panel, choose **Convert to PDF**. Then choose **Save**, or **Open in PDF Studio to edit** to open the PDF in
+   PDF Studio's editor in your browser.
 
 PDF Studio must be running in Docker Desktop while you use the panel. To remove the add-in, close Word and run
 `scripts\word-addin\uninstall.ps1`.

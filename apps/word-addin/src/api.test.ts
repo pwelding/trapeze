@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ApiError, convertDocx, fetchHealth } from "./api";
+import { ApiError, convertDocx, fetchHealth, handOffToEditor } from "./api";
 
 const pdf = (warnings?: string[]) =>
   new Response("%PDF-1.7", {
@@ -114,5 +114,35 @@ describe("fetchHealth", () => {
       throw new TypeError("Failed to fetch");
     });
     expect((await fetchHealth(fetchImpl)).ok).toBe(false);
+  });
+});
+
+describe("handOffToEditor", () => {
+  it("stores the PDF and returns the editor URL on the web app", async () => {
+    const fetchImpl = vi.fn(async () =>
+      json(201, { id: "abc_123", url: "/api/v1/documents/abc_123", edit_path: "/edit?doc=abc_123", expires_in_s: 3600 }),
+    );
+    const url = await handOffToEditor(new Blob(["%PDF-1.7"]), "a.pdf", fetchImpl);
+    expect(url).toBe("http://localhost:8080/edit?doc=abc_123");
+    const [path, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(path).toBe("/api/v1/documents");
+    expect(((init.body as FormData).get("file") as File).name).toBe("a.pdf");
+  });
+
+  it("refuses an editor address that is not a plain /edit?doc= path", async () => {
+    for (const edit_path of ["https://evil.example/edit?doc=1", "/edit?doc=1&x=<script>", "//evil.example", undefined]) {
+      const fetchImpl = vi.fn(async () => json(201, { id: "1", edit_path }));
+      await expect(handOffToEditor(new Blob(["%PDF"]), "a.pdf", fetchImpl)).rejects.toMatchObject({
+        code: "unexpected_response",
+      });
+    }
+  });
+
+  it("passes on the API's error", async () => {
+    const fetchImpl = vi.fn(async () => json(415, { error: { code: "unsupported_media_type", message: "Only PDF" } }));
+    await expect(handOffToEditor(new Blob(["x"]), "a.pdf", fetchImpl)).rejects.toMatchObject({
+      status: 415,
+      code: "unsupported_media_type",
+    });
   });
 });
