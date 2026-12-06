@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     convert_timeout_s: int = 60
     sync_job_limit_s: int = 30
     max_concurrent_conversions: int = 2
+    # Conversions waiting or running at once; more get 503 server_busy with Retry-After.
+    max_pending_conversions: int = 20
     job_ttl_s: int = 900
     # PDFs handed to the editor (POST /documents), e.g. from the Word add-in.
     handoff_ttl_s: int = 3600

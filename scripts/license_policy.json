@@ -65,5 +65,8 @@
       "note": "Wheel bundles a PDFium binary (BSD-3-Clause/Apache-2.0) with its third-party notices (FreeType, libjpeg-turbo, LittleCMS, OpenJPEG, zlib, ICU); see the wheel's LicenseRef files."
     }
   },
-  "_lgpl_note": "LGPL is listed as forbidden in all forms here because the spec forbids LGPL-static-link and nothing in phase 1 needs dynamic LGPL either. Revisit if a dependency requires it."
+  "_lgpl_note": "LGPL is listed as forbidden in all forms here because the spec forbids LGPL-static-link and nothing in phase 1 needs dynamic LGPL either. Revisit if a dependency requires it.",
+  "system_exceptions": {
+    "libpoppler126": "Debian dependency of libreoffice-core (GPL). Used only by LibreOffice's PDF import, which PDF Studio never calls; unmodified, in a separate process. Kept as a documented exception by Paul, 2026-12-06 (DECISIONS D42)."
+  }
 }

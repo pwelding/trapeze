@@ -10,6 +10,7 @@ from .documents import router as documents_router
 from .edit.router import router as edit_router
 from .errors import install_error_handlers
 from .health import router as health_router
+from .security_headers import SecurityHeadersMiddleware
 from .settings import settings
 from .uploads import BodySizeLimitMiddleware
 
@@ -33,6 +34,8 @@ def create_app() -> FastAPI:
         expose_headers=["X-Warnings"],
     )
     app.add_middleware(BodySizeLimitMiddleware)
+    # Added last, so it runs outermost and also covers CORS and size-limit responses.
+    app.add_middleware(SecurityHeadersMiddleware, docs_path=f"{API_BASE}/docs")
     api = APIRouter(prefix=API_BASE)
     api.include_router(health_router)
     api.include_router(create_router)

@@ -135,6 +135,7 @@ sign-off (see DECISIONS.md); **review** = dev-only license outside both lists.
 | npm | @napi-rs/canvas-win32-arm64-msvc | 1.2.1 | MIT | allowed |  |
 | npm | @napi-rs/canvas-win32-x64-msvc | 1.2.1 | MIT | allowed |  |
 | npm | @oxc-project/types | 0.160.0 | MIT | allowed |  |
+| npm | @playwright/test | 1.65.2 | Apache-2.0 | allowed |  |
 | npm | @rolldown/binding-android-arm-eabi | 1.3.4 | MIT | allowed |  |
 | npm | @rolldown/binding-android-arm64 | 1.3.4 | MIT | allowed |  |
 | npm | @rolldown/binding-darwin-arm64 | 1.3.4 | MIT | allowed |  |
@@ -384,6 +385,8 @@ sign-off (see DECISIONS.md); **review** = dev-only license outside both lists.
 | npm | path-key | 3.1.1 | MIT | allowed |  |
 | npm | picocolors | 1.1.1 | ISC | allowed |  |
 | npm | picomatch | 4.0.7 | MIT | allowed |  |
+| npm | playwright | 1.65.2 | Apache-2.0 | allowed |  |
+| npm | playwright-core | 1.65.2 | Apache-2.0 | allowed |  |
 | npm | possible-typed-array-names | 1.1.0 | MIT | allowed |  |
 | npm | postcss | 8.5.34 | MIT | allowed |  |
 | npm | prelude-ls | 1.2.1 | MIT | allowed |  |

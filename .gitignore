@@ -11,3 +11,5 @@ coverage/
 .font-cache/
 .pdf-samples/
 .addin-certs/
+e2e-results/
+e2e-report/
